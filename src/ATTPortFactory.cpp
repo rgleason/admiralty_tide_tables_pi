@@ -26,12 +26,9 @@
 
 #include "ATTPortFactory.h"
 #include "ATTDirectoryLister.h"
-#include "iostream"
+#include <wx/file.h>
 #include <wx/filename.h>
-#include <wx/dcmemory.h>
-#include <wx/event.h>
-#include <wx/menuitem.h>
-#include <wx/dialog.h>
+#include <wx/log.h>
 #include "ocpn_plugin.h"
 
 const wxString ATTPortFactory::pathStandardPort = _T("StP");
@@ -41,405 +38,283 @@ const wxString ATTPortFactory::pathSecondaryPort = _T("ScP");
 ATTPortFactory::ATTPortFactory()
 {
     s =wxFileName::GetPathSeparator();
-    
-    path_to = (*GetpSharedDataLocation() + _T("plugins")
-        + s + _T("att_pi") + s + _T("data") + s);
+    const wxString below = wxString("plugins") + s + "att_pi" + s + "data" + s;
+
+    path_to = *GetpPrivateApplicationDataLocation();
+    if ( !path_to.EndsWith( s ) )
+        path_to += s;
+    path_to += below;
+
+    // Up to 0.1.20 the data was with the program, where most users cannot write
+    copyOldData( *GetpSharedDataLocation() + below );
     Load();
 }
 
 
 ATTPortFactory::~ATTPortFactory()
 {
-   Save();
 }
 
 
-bool 
-ATTPortFactory::hasSecondaryPort(const wxString& portname, const wxDateTime & date) 
+long
+ATTPortFactory::dayKey( const wxDateTime & date )
 {
-    wxDateTime y_date = date;
-    y_date.ResetTime();
-    y_date.SetDay(1);
-    y_date.SetMonth(wxDateTime::Jan);
-    
-    
-   if ( ScPorts.find( portname ) == ScPorts.end())
-       return false;
-   else
-   {
-        ScPsList& _list = ScPorts[ portname];
-        if ( _list.find(  y_date.GetTicks()  ) == _list.end())
-        return false;
-   }
-    return true;
+    return date.GetYear() * 10000L + (date.GetMonth() + 1) * 100L + date.GetDay();
 }
 
-bool 
-ATTPortFactory::hasStandardPort(const wxString& portname, const wxDateTime & date) 
+long
+ATTPortFactory::yearKey( const wxDateTime & date )
 {
-   if ( StPorts.find( portname ) == StPorts.end())
-       return false;
-   else
-   {
-        StPsList& _list = StPorts[ portname];
-        if ( _list.find(  date.GetTicks()  ) == _list.end())
-        return false;
-   }
-    return true;
+    return date.GetYear() * 10000L + 101L;
 }
 
 
+// Characters that can't be in a file name are written as %XX
+wxString
+ATTPortFactory::toFileName( const wxString & name )
+{
+    const wxString not_allowed( "/\\:*?\"<>|%" );
+    wxString file;
+    for ( size_t i = 0; i < name.length(); i++ )
+    {
+        const wxUniChar c = name[ i ];
+        const bool at_end = i + 1 == name.length() && ( c == '.' || c == ' ' );
+        if ( c.GetValue() < 32 || at_end || not_allowed.Find( c ) != wxNOT_FOUND )
+            file << wxString::Format( "%%%02X", (unsigned int) c.GetValue() );
+        else
+            file << c;
+    }
+    return file;
+}
 
-ATTSecondaryPort & 
+wxString
+ATTPortFactory::fromFileName( const wxString & file )
+{
+    wxString name;
+    for ( size_t i = 0; i < file.length(); i++ )
+    {
+        unsigned long code;
+        if ( file[ i ] == '%' && i + 2 < file.length() && wxIsxdigit( file[ i + 1 ] )
+             && wxIsxdigit( file[ i + 2 ] ) && file.Mid( i + 1, 2 ).ToULong( &code, 16 ) )
+        {
+            name << wxUniChar( (unsigned int) code );
+            i += 2;
+        }
+        else
+            name << file[ i ];
+    }
+    return name;
+}
+
+
+bool
+ATTPortFactory::hasSecondaryPort(const wxString& portname, const wxDateTime & date)
+{
+    ScPs::iterator port = ScPorts.find( portname );
+    return port != ScPorts.end() && port->second.find( yearKey( date ) ) != port->second.end();
+}
+
+bool
+ATTPortFactory::hasStandardPort(const wxString& portname, const wxDateTime & date)
+{
+    StPs::iterator port = StPorts.find( portname );
+    return port != StPorts.end() && port->second.find( dayKey( date ) ) != port->second.end();
+}
+
+
+ATTSecondaryPort &
 ATTPortFactory::getSecondaryPort(const wxString& portname, const wxDateTime & date)
 {
-    wxDateTime y_date = date;
-    y_date.ResetTime();
-    y_date.SetDay(1);
-    y_date.SetMonth(wxDateTime::Jan);
-    
-    ScPsList& _list = ScPorts[ portname];
-    return _list[ y_date.GetTicks()  ];
+    return ScPorts[ portname ][ yearKey( date ) ];
 }
 
-ATTStandardPort & 
+ATTStandardPort &
 ATTPortFactory::getStandardPort(const wxString& portname, const wxDateTime & date)
 {
-    StPsList& _list = StPorts[ portname ];
-    return _list[ date.GetTicks()   ];
+    return StPorts[ portname ][ dayKey( date ) ];
 }
 
-void 
+
+bool
 ATTPortFactory::saveStandardPort(const wxDateTime & date, const ATTStandardPort& port)
 {
-    if ( port.m_StPName.size() == 0)
-        return;
-    time_t ticks = date.GetTicks();
-    StPorts[ port.m_StPName][ ticks ] = port;
+    if ( port.m_StPName.empty() )
+        return false;
+    StPorts[ port.m_StPName ][ dayKey( date ) ] = port;
+
+    wxString dir = path_to;
+    dir << pathStandardPort << s << date.GetYear() << s << (int) date.GetMonth() << s;
+    char record[ sizeof(double) * ATTStandardPort::StPNentries ];
+    port.toStream( record );
+    return writeRecord( dir, port.m_StPName, wxDateTime( 1, date.GetMonth(), date.GetYear() ),
+                        (date.GetDay() - 1) * port.getSize(), record, sizeof record );
 }
 
-void 
+bool
 ATTPortFactory::saveSecondaryPort(const wxDateTime & date, const ATTSecondaryPort& port)
 {
-    wxDateTime y_date = date;
-    y_date.ResetTime();
-    y_date.SetDay(1);
-    y_date.SetMonth(wxDateTime::Jan);
-    
-    if ( port.m_ScPName.size() == 0)
-        return;
-    time_t ticks = y_date.GetTicks();
-    ScPorts[ port.m_ScPName][ ticks ] = port;
-    
+    if ( port.m_ScPName.empty() )
+        return false;
+    ScPorts[ port.m_ScPName ][ yearKey( date ) ] = port;
+
+    wxString dir = path_to;
+    dir << pathSecondaryPort << s << date.GetYear() << s;
+    char record[ sizeof(double) * ATTSecondaryPort::ScPNentries ];
+    port.toStream( record );
+    return writeRecord( dir, port.m_ScPName, wxDateTime( 1, wxDateTime::Jan, date.GetYear() ),
+                        0, record, sizeof record );
 }
 
-    
+
+bool
+ATTPortFactory::writeRecord( const wxString& dir, const wxString& name, const wxDateTime & first,
+                             wxFileOffset pos, const char* record, size_t size ) const
+{
+    wxLogNull no_log; // the dialog tells the user
+    if ( !wxFileName::Mkdir( dir, wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL ) )
+        return false;
+
+    const wxString path = dir + toFileName( name );
+    wxFile file;
+    if ( !( wxFile::Exists( path ) ? file.Open( path, wxFile::read_write ) : file.Create( path ) ) )
+        return false;
+
+    const size_t stamp_size = sizeof(time_t);
+    const time_t timestamp = first.GetTicks();
+    return file.Write( &timestamp, stamp_size ) == stamp_size
+        && file.Seek( (wxFileOffset) stamp_size + pos ) != wxInvalidOffset
+        && file.Write( record, size ) == size
+        && file.Close();
+}
+
+
 wxArrayString
 ATTPortFactory::getStandardPorts(const  wxDateTime & date) const
 {
-    
     wxArrayString stp;
-    for ( StPs::const_iterator n_iter = StPorts.begin(); n_iter != StPorts.end(); ++n_iter)
+    for ( StPs::const_iterator port = StPorts.begin(); port != StPorts.end(); ++port)
     {
-        const wxString & port_name = n_iter->first;
-        const StPsList & st_list = n_iter->second;
-        for ( StPsList::const_iterator p_iter = st_list.begin(); p_iter != st_list.end(); ++p_iter)
-        {
-            if ( p_iter->first == date.GetTicks())
-            {
-                const ATTStandardPort & _p = p_iter->second;
-                stp.Add( _p.m_StPName );
-            }
-        }
-    
+        if ( port->second.find( dayKey( date ) ) != port->second.end() )
+            stp.Add( port->first );
     }
+    stp.Sort();
     return stp;
 }
 
 wxArrayString
 ATTPortFactory::getSecondaryPorts(const  wxDateTime & date) const
 {
-    wxDateTime y_date = date;
-    y_date.ResetTime();
-    y_date.SetDay(1);
-    y_date.SetMonth(wxDateTime::Jan);
-    
     wxArrayString scp;
-    for ( ScPs::const_iterator n_iter = ScPorts.begin(); n_iter != ScPorts.end(); ++n_iter)
+    for ( ScPs::const_iterator port = ScPorts.begin(); port != ScPorts.end(); ++port)
     {
-        const wxString & port_name = n_iter->first;
-        const ScPsList & sc_list = n_iter->second;
-        for ( ScPsList::const_iterator p_iter = sc_list.begin(); p_iter != sc_list.end(); ++p_iter)
-        {
-            if ( p_iter->first == y_date.GetTicks())
-            {
-                 const ATTSecondaryPort & _p = p_iter->second;
-                scp.Add( _p.m_ScPName );
-            }
-        }
-    }   
+        if ( port->second.find( yearKey( date ) ) != port->second.end() )
+            scp.Add( port->first );
+    }
+    scp.Sort();
     return scp;
 }
 
-    
+
+wxArrayString
+ATTPortFactory::listFiles( const wxString& dir ) const
+{
+    wxArrayString files;
+    if ( wxDir::Exists( dir ) )
+    {
+        wxDir top( dir );
+        ATTDirectoryLister lister( files );
+        if ( top.IsOpened() )
+            top.Traverse( lister );
+    }
+    return files;
+}
+
 void
-ATTPortFactory::Save()
+ATTPortFactory::copyOldData( const wxString& old_path ) const
 {
-   
-    // Standar ports 
-    for ( StPs::const_iterator n_iter = StPorts.begin(); n_iter != StPorts.end(); ++n_iter)
+    if ( wxDir::Exists( path_to ) || !wxDir::Exists( old_path ) )
+        return;
+
+    wxLogNull no_log;
+    const wxArrayString files = listFiles( old_path );
+    for ( size_t i = 0; i < files.size(); i++ )
     {
-        const wxString & port_name = n_iter->first;
-        const StPsList & st_list = n_iter->second;
-        for ( StPsList::const_iterator p_iter = st_list.begin(); p_iter != st_list.end(); ++p_iter)
+        wxFileName to( files[ i ] );
+        if ( to.MakeRelativeTo( old_path ) )
         {
-            wxDateTime _date (  p_iter->first );
-            _date.ResetTime();
-            int year = _date.GetYear();
-            wxDateTime::Month month = _date.GetMonth();
-            const ATTStandardPort & stp = p_iter->second;
-            
-            if ( stp.to_save)
-            {            
-                std::cout << " Write " << stp.m_StPName << " for " << _date.FormatDate() << std::endl;
-                wxString path;
-                path << pathStandardPort << s << year << s << month << s;
-                wxFileName::Mkdir( path_to + path, wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL );
-                writeStandardPort(path_to + path, _date, stp );
-            }
-            
+            const wxFileName new_file( path_to + to.GetFullPath() );
+            new_file.Mkdir( wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL );
+            wxCopyFile( files[ i ], new_file.GetFullPath(), false );
         }
     }
-    
-    for ( ScPs::const_iterator n_iter = ScPorts.begin(); n_iter != ScPorts.end(); ++n_iter)
-    {
-        const wxString & port_name = n_iter->first;
-        const ScPsList & sc_list = n_iter->second;
-        for ( ScPsList::const_iterator p_iter = sc_list.begin(); p_iter != sc_list.end(); ++p_iter)
-        {
-            wxDateTime _date (  p_iter->first );
-            _date.ResetTime();
-            int year = _date.GetYear();
-            const ATTSecondaryPort & scp = p_iter->second;
-            if ( scp.to_save)
-            {   
-                std::cout << " Write " << scp.m_ScPName << " for " << _date.FormatDate() << std::endl;
-                wxString path;
-                path  << pathSecondaryPort << s  << year << s ;
-                wxFileName::Mkdir( path_to + path, wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL  );
-                writeSecondaryPort(path_to + path, _date, scp );
-            }
-        }
-    } 
-    
-    
-    
-    
-    std::cout << "Saving ports" << std::endl;
 }
 
-void 
-ATTPortFactory::writeStandardPort( const wxString& path, const  wxDateTime & date,const  ATTStandardPort& port) const
-{
-    wxFile file;
-    if ( wxFile::Exists( path + port.m_StPName))
-    {
-        file.Open( path + port.m_StPName, wxFile::read_write);
-        if (wxInvalidOffset == file.Seek(0) )
-        {
-            std::cerr << "Cannot open file to modify " << port.m_StPName << std::endl;
-            return ;
-        }
-    }
-    else
-        file.Create( path + port.m_StPName, false);
-    
-    
-    wxDateTime _date = date;
-    _date = _date.SetDay(1);
-    time_t timestamp = _date.GetTicks();
-    file.Write((char*) &timestamp, timeStampOffset );
-    
-    unsigned int day = date.GetDay();
-    if (wxInvalidOffset == file.Seek ((day-1)*port.getSize() + timeStampOffset ))
-    {
-        std::cerr << "Cannot seek while writing " << port.m_StPName << std::endl;
-        return ;
-    }
-    char * buffer = new char[ port.getSize()];
-    
-    
-    
-    port.toStream( buffer );
-    
-    size_t written = 0;
-    while ( written != port.getSize())
-    {
-        written += file.Write( buffer + written, port.getSize() - written );
-    }
-    
-    file.Close();  
-    delete[] buffer;
-}
 
-void 
-ATTPortFactory::writeSecondaryPort(  const wxString& path, const wxDateTime & date,const  ATTSecondaryPort& port) const
-{
-    
-    wxFile file;
-    file.Create( path + port.m_ScPName, true);
-    
-    wxDateTime _date = date;
-    _date = _date.SetDay(1);
-    time_t timestamp = _date.GetTicks();
-    file.Write( (char*)&timestamp, timeStampOffset );
-    
-    
-    char * buffer = new char[ port.getSize()];
-    
-    port.toStream( buffer );
-    
-    size_t written = 0;
-    while ( written != port.getSize())
-    {
-        written += file.Write( buffer + written, port.getSize() - written );
-    }
-    file.Close();
-    delete[] buffer;
-}
-    
-   
 void
 ATTPortFactory::Load()
 {
-    std::cout << "Load standard ports" << std::endl;
-    wxDir stp_dir ( path_to + pathStandardPort + s);
-    // get the names of all files in the array
-    wxArrayString stp_files;
-    ATTDirectoryLister stp_traverser(stp_files);
-    stp_dir.Traverse(stp_traverser);
-    for (wxArrayString::iterator stp_iter = stp_files.begin();  stp_iter != stp_files.end(); ++stp_iter)
-    {
-        std::cout << "standard port " << *stp_iter << std::endl;
-        wxDateTime port_date = readPortDate(*stp_iter);
-        wxDateTime las_day_port_date = port_date.GetLastMonthDay();
-        for ( ; port_date.GetDay() < las_day_port_date.GetDay();)
-        {
-            std::cout << "load day " << port_date.FormatDate() << std::endl;
-            ATTStandardPort port;
-            readStandardPort( *stp_iter, port_date, port);  
-            saveStandardPort(  port_date, port );
-            port_date.SetDay( port_date.GetDay() + 1 ); 
-        }
-    }
-    
-    
-    
-    std::cout << "Load secondary ports" << std::endl;
-    wxDir scp_dir ( path_to + pathSecondaryPort + s);
-    // get the names of all files in the array
-    wxArrayString scp_files;
-    ATTDirectoryLister scp_traverser(scp_files);
-    scp_dir.Traverse(scp_traverser); 
-    for (wxArrayString::iterator scp_iter = scp_files.begin();  scp_iter != scp_files.end(); ++scp_iter)
-    {
-        std::cout << "secondary port " << *scp_iter << std::endl;
-        wxDateTime port_date = readPortDate(*scp_iter);
-         ATTSecondaryPort port;
-        readSecondaryPort( *scp_iter, port);  
-        saveSecondaryPort(  port_date, port );
-    }
-    
+    wxLogNull no_log;
+    const wxArrayString stp_files = listFiles( path_to + pathStandardPort + s );
+    for ( size_t i = 0; i < stp_files.size(); i++ )
+        loadStandardPort( stp_files[ i ] );
+
+    const wxArrayString scp_files = listFiles( path_to + pathSecondaryPort + s );
+    for ( size_t i = 0; i < scp_files.size(); i++ )
+        loadSecondaryPort( scp_files[ i ] );
 }
 
-void 
-ATTPortFactory::readStandardPort( const wxString& path, const  wxDateTime & date,  ATTStandardPort& port) 
+void
+ATTPortFactory::loadStandardPort( const wxString& path )
 {
-    wxFile file;
-    file.Open( path, wxFile::read);
-    
-    
-    unsigned int day = date.GetDay();
-    if (wxInvalidOffset == file.Seek ((day-1)*port.getSize() + timeStampOffset ))
+    const wxFileName fname( path );
+    const wxArrayString dirs = fname.GetDirs();
+    long year, month;
+    if ( dirs.size() < 2 || !dirs[ dirs.size() - 2 ].ToLong( &year ) || !dirs.Last().ToLong( &month )
+         || year < 1900 || year > 9999 || month < 0 || month > 11 )
+        return;
+
+    wxFile file( path );
+    if ( !file.IsOpened() || file.Seek( sizeof(time_t) ) == wxInvalidOffset )
+        return;
+
+    const int days = wxDateTime::GetNumberOfDays( (wxDateTime::Month) month, (int) year );
+    for ( int day = 1; day <= days; day++ )
     {
-        std::cerr << "Cannot seek while reading " << path << std::endl;
-        return ;
-    }
-    char * buffer = new char[ port.getSize()];
-    
-    
-    
-    
-    size_t read = 0;
-    bool success = !file.Eof();
-    while (success && read != port.getSize())
-    {
-        size_t _read = file.Read( buffer + read, port.getSize() - read );
-        if ( (size_t)-1 == _read || 0 == _read )
-        {
-            success = false;
+        char record[ sizeof(double) * ATTStandardPort::StPNentries ];
+        if ( file.Read( record, sizeof record ) != (ssize_t) sizeof record )
             break;
-        }
-        read += _read;
+
+        // A day that was never saved is a gap in the file
+        bool gap = true;
+        for ( size_t i = 0; i < sizeof record; i++ )
+            gap = gap && record[ i ] == 0;
+        if ( gap )
+            continue;
+
+        ATTStandardPort port;
+        port.fromStream( record );
+        port.m_StPName = fromFileName( fname.GetFullName() );
+        StPorts[ port.m_StPName ][ year * 10000 + (month + 1) * 100 + day ] = port;
     }
-    if ( success )
-    {
-        port.fromStream( buffer );
-        port.to_save = false;
-        wxFileName fname ( path );
-        port.m_StPName = fname.GetFullName();
-    }
-    file.Close();   
-    delete[] buffer;
 }
 
-void 
-ATTPortFactory::readSecondaryPort(  const wxString& path,  ATTSecondaryPort& port) 
+void
+ATTPortFactory::loadSecondaryPort( const wxString& path )
 {
-    wxFile file;
-    file.Open( path, wxFile::read);
-    
+    const wxFileName fname( path );
+    const wxArrayString dirs = fname.GetDirs();
+    long year;
+    if ( dirs.empty() || !dirs.Last().ToLong( &year ) || year < 1900 || year > 9999 )
+        return;
 
-    if (wxInvalidOffset == file.Seek (timeStampOffset ))
-    {
-        std::cerr << "Cannot seek while reading " << path << std::endl;
-        return ;
-    }
-    char * buffer = new char[ port.getSize()];
-    
-    size_t read = 0;
-    while ( read != port.getSize())
-    {
-        read += file.Read( buffer + read, port.getSize() - read );
-    }
-    port.fromStream( buffer );
-    port.to_save = false;
-    wxFileName fname ( path );
-    port.m_ScPName = fname.GetFullName();
-    
-    file.Close(); 
-    delete[] buffer;
+    wxFile file( path );
+    char record[ sizeof(double) * ATTSecondaryPort::ScPNentries ];
+    if ( !file.IsOpened() || file.Seek( sizeof(time_t) ) == wxInvalidOffset
+         || file.Read( record, sizeof record ) != (ssize_t) sizeof record )
+        return;
 
-}
-    
-    
- 
-wxDateTime
-ATTPortFactory::readPortDate( const wxString& path) const
-{
-    wxFile file;
-    file.Open( path, wxFile::read);
-    
-    time_t _ticks;
-    size_t read = 0;
-    while ( read !=timeStampOffset)
-    {
-        read += file.Read( (char*)&_ticks + read, timeStampOffset - read );
-    }
-    
-    wxDateTime to_return ( _ticks );
-    
-    file.Close();    
-    
-    return to_return;
+    ATTSecondaryPort port;
+    port.fromStream( record );
+    port.m_ScPName = fromFileName( fname.GetFullName() );
+    ScPorts[ port.m_ScPName ][ year * 10000 + 101 ] = port;
 }

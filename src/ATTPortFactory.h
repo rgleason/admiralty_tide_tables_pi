@@ -32,6 +32,7 @@
 #include <wx/datetime.h>
 #include <wx/hashmap.h>
 #include <wx/arrstr.h>
+#include <wx/filefn.h>
 
 #include "ATTStandardPort.h"
 #include "ATTSecondaryPort.h"
@@ -40,16 +41,22 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 
-class ATTPortFactory // provides and stores standart/secondary port to given date/year if presend... 
+// Provides and stores standard ports by day, and secondary ports by year.
+//
+// Files, below the user's own OpenCPN data folder:
+//   plugins/att_pi/data/StP/<year>/<month, 0-11>/<port>   one record per day
+//   plugins/att_pi/data/ScP/<year>/<port>                 one record
+// Each starts with a time stamp, which is not used: it depends on the time zone.
+class ATTPortFactory
 {
     
      
-WX_DECLARE_HASH_MAP( time_t,
+WX_DECLARE_HASH_MAP( long,
                      ATTSecondaryPort,
                      wxIntegerHash,
                      wxIntegerEqual,
                      ScPsList );
-WX_DECLARE_HASH_MAP( time_t, 
+WX_DECLARE_HASH_MAP( long, 
                      ATTStandardPort,
                      wxIntegerHash,
                      wxIntegerEqual,
@@ -63,20 +70,22 @@ WX_DECLARE_STRING_HASH_MAP(
                      StPsList,
                      StPs );
 
-    void Save();
-    void writeStandardPort( const wxString&, const  wxDateTime &,const  ATTStandardPort& ) const;   
-    void writeSecondaryPort( const wxString&, const wxDateTime &,const  ATTSecondaryPort& ) const;
- 
+    static long dayKey( const wxDateTime & );  // 20270131
+    static long yearKey( const wxDateTime & ); // 20270101
+
+    static wxString toFileName( const wxString & );
+    static wxString fromFileName( const wxString & );
+
+    bool writeRecord( const wxString& dir, const wxString& name, const wxDateTime & first,
+                      wxFileOffset pos, const char* record, size_t size ) const;
+
+    void copyOldData( const wxString& old_path ) const;
+    wxArrayString listFiles( const wxString& dir ) const;
+
     void Load();
-    void readStandardPort( const wxString&, const  wxDateTime &, ATTStandardPort& ) ;   
-    void readSecondaryPort( const wxString&,  ATTSecondaryPort& ) ;
-      
-    
-    
-    wxDateTime 
-    readPortDate( const wxString &) const;
-    
-    
+    void loadStandardPort( const wxString& );
+    void loadSecondaryPort( const wxString& );
+
 public:
 
     wxString path_to;
@@ -84,7 +93,6 @@ public:
     
     static const wxString pathStandardPort;
     static const wxString pathSecondaryPort;
-    static const time_t timeStampOffset = sizeof(time_t);
     
     ScPs ScPorts;
     StPs StPorts;
@@ -98,8 +106,9 @@ public:
     ATTStandardPort & getStandardPort( const wxString&, const  wxDateTime & );
     ATTSecondaryPort & getSecondaryPort(const  wxString&, const  wxDateTime & );
     
-    void saveStandardPort(const  wxDateTime &,const  ATTStandardPort& );   
-    void saveSecondaryPort( const wxDateTime &,const  ATTSecondaryPort& );
+    // false if the file could not be written; the port is then only kept until OpenCPN closes
+    bool saveStandardPort(const  wxDateTime &,const  ATTStandardPort& );   
+    bool saveSecondaryPort( const wxDateTime &,const  ATTSecondaryPort& );
     
     wxArrayString
     getStandardPorts(const  wxDateTime &) const;

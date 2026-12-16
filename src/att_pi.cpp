@@ -85,6 +85,8 @@ att_pi::~att_pi(void)
 int att_pi::Init(void)
 {
 
+        AddLocaleCatalog( PLUGIN_CATALOG_NAME );
+
         // Get a pointer to the opencpn display canvas, to use as a parent for windows created
         m_parent_window = GetOCPNCanvasWindow();
       
@@ -131,6 +133,8 @@ wxString att_pi::GetCommonName() { return _T(PLUGIN_COMMON_NAME); }
 wxString att_pi::GetShortDescription() { return _(PLUGIN_SHORT_DESCRIPTION); }
 
 wxString att_pi::GetLongDescription() { return _(PLUGIN_LONG_DESCRIPTION); }
+
+wxBitmap *att_pi::GetPlugInBitmap() { return _img_att; }
 
 int att_pi::GetToolbarToolCount(void) { return 1; }
 

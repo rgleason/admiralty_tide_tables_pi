@@ -38,9 +38,8 @@
 
 class ATTTime // in form of hhmm ; 0123 -> 1.3834
 {
-    int sign;
-    double att_time_h;
-    double att_time_m;
+    bool valid;
+    int minutes; // in total, negative for a negative time
 public:
 
     
@@ -49,6 +48,7 @@ public:
     ATTTime( const double);
     ~ATTTime();
     
+    bool isValid() const { return valid; }
     double normalized_atttime();
     wxString atttime();
     

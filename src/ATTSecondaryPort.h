@@ -42,7 +42,6 @@ public:
     
     static const int ScPNentries = 22;
     
-    bool  to_save; // signalizes, that one has to store it    
     
     wxString  m_ScPName;
     double  m_ScPHWT1;

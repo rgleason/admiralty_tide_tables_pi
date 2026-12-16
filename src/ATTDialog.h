@@ -57,6 +57,8 @@
 
 class ATTCalculation;
 class ATTPortFactory;
+class ATTStandardPort;
+class ATTSecondaryPort;
 class ATTTimeValidator;
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -129,8 +131,10 @@ protected:
     
     wxButton  * m_bCalculate;
     wxButton  * m_bClose;
-    wxButton  * m_bPrint;
     wxButton  * m_bSave;
+    wxStaticText * m_Status;
+
+    bool m_StPStored; // the standard port's tides are as saved for this date
     
     
     
@@ -143,43 +147,20 @@ protected:
     void OnClose( wxCommandEvent& event );
     void OnStPEnter( wxCommandEvent& event );
     void OnScPEnter( wxCommandEvent& event );
-    void OnStPLW1T( wxCommandEvent& event );
-    void OnStPLW2T( wxCommandEvent& event );
-    void OnStPHW1T( wxCommandEvent& event );
-    void OnStPHW2T( wxCommandEvent& event );
-    void OnStPLW1H( wxCommandEvent& event );
-    void OnStPLW2H( wxCommandEvent& event );
-    void OnStPHW1H( wxCommandEvent& event );
-    void OnStPHW2H( wxCommandEvent& event );
-    
-    void OnScPHWT1( wxCommandEvent& event );
-    void OnScPHWT2( wxCommandEvent& event );
-    void OnScPHWT3( wxCommandEvent& event );
-    void OnScPHWT4( wxCommandEvent& event );
-    
-    void OnScPLWT1( wxCommandEvent& event );
-    void OnScPLWT2( wxCommandEvent& event );
-    void OnScPLWT3( wxCommandEvent& event );
-    void OnScPLWT4( wxCommandEvent& event );
-        
-   
-    void OnStPMHWS( wxCommandEvent& event );
-    void OnStPMHWN( wxCommandEvent& event );
-    void OnStPMLWS( wxCommandEvent& event );
-    void OnStPMLWN( wxCommandEvent& event );
-    void OnStPSC( wxCommandEvent& event );
-    
-    void OnScPDHWT1( wxCommandEvent& event );
-    void OnScPDHWT2( wxCommandEvent& event );
-    void OnScPDLWT1( wxCommandEvent& event );
-    void OnScPDLWT2( wxCommandEvent& event );  
-    
-    void OnScPMHWS( wxCommandEvent& event );
-    void OnScPMHWN( wxCommandEvent& event );
-    void OnScPMLWS( wxCommandEvent& event );
-    void OnScPMLWN( wxCommandEvent& event );
-    void OnScPSC( wxCommandEvent& event );
-   
+    void OnInputChanged( wxCommandEvent& event );
+
+    void UpdatePortLists();
+    void LoadStandardPort( const wxString& portname );
+    void LoadSecondaryPort( const wxString& portname );
+    void ClearResults();
+    void ShowStatus( const wxString& text );
+
+    // These return false, and say what is wrong, if a field can't be used
+    bool ReadTime( wxTextCtrl* ctrl, const wxString& name, bool is_difference, double& time );
+    bool ReadHeight( wxTextCtrl* ctrl, const wxString& name, double& height );
+    bool ReadTide( wxTextCtrl* time_ctrl, wxTextCtrl* height_ctrl, const wxString& name, double& time, double& height );
+    bool ReadStandardPort( ATTStandardPort& port );
+    bool ReadSecondaryPort( ATTSecondaryPort& port );
 
 public:
 

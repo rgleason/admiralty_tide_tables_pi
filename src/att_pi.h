@@ -65,7 +65,7 @@ public:
       wxString GetCommonName();
       wxString GetShortDescription();
       wxString GetLongDescription();
-	  //from Shipdriver for definition of panel icon												 
+      wxBitmap *GetPlugInBitmap();
 
 //    The optional method overrides
 

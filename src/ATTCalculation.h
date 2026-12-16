@@ -116,6 +116,10 @@ public:
     
     void calculate(); // false if failed to calculate
     wxString& error(); // delivers an error message . "" if ok
+
+    inline
+    void
+    setPorts( const ATTStandardPort& stp, const ATTSecondaryPort& scp) {  m_StP = stp; m_ScP = scp; };
     
 
     inline

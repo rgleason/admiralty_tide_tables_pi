@@ -40,7 +40,6 @@ class ATTStandardPort
 {
     public:
     static const int StPNentries = 8;
-    bool  to_save; // signalizes, that one has to store it    
         
     wxString  m_StPName;
     double  m_StPLW1T;

@@ -33,39 +33,42 @@
 
 
 ATTTime::ATTTime(const wxString & __s)
+    : valid(false), minutes(0)
 {
-    wxRegEx atttime("([+-])?([[:digit:]]{2})([[:digit:]]{2})");
-    if (atttime.Matches(__s) )
+    wxString text(__s);
+    text.Trim().Trim(false);
+
+    wxRegEx zero("^[+-]?0+$");
+    wxRegEx atttime("^([+-])?([0-9]{2})([0-9]{2})$");
+    if (zero.Matches(text))
     {
-        wxString _s = atttime.GetMatch(__s, 1);
-        wxString _h = atttime.GetMatch(__s, 2);
-        wxString _m = atttime.GetMatch(__s, 3);
-        long _sign ;
-        if ((_s+wxString("1")).ToLong(&_sign))
+        valid = true;
+    }
+    else if (atttime.Matches(text))
+    {
+        long _hh = 0, _mm = 0;
+        atttime.GetMatch(text, 2).ToLong(&_hh);
+        atttime.GetMatch(text, 3).ToLong(&_mm);
+        if (_hh < 24 && _mm < 60)
         {
-            sign = (int)_sign;
+            valid = true;
+            minutes = (int)(_hh * 60 + _mm);
+            if (atttime.GetMatch(text, 1) == "-")
+                minutes = -minutes;
         }
-        long _hh ;
-        if (_h.ToLong(&_hh))
-        {
-            att_time_h = (double)_hh;
-        }
-        long _mm;
-        if (_m.ToLong(&_mm))
-        {
-            att_time_m = (double)_mm;
-        }    
     }
 }
 
 
 ATTTime::ATTTime(const double t)
+    : valid(false), minutes(0)
 {
-    sign = (t<0)?-1:((t==0)?0.:1);
-    double _t = fabs(t);
-    
-    att_time_h = (double)((int)_t);
-    att_time_m =  (double)((int)((_t - att_time_h)*60.));
+    // not valid: no tide entered (NaN), or nonsense from a damaged file
+    if (std::fabs(t) < 100.)
+    {
+        valid = true;
+        minutes = (int)std::floor(t * 60. + 0.5);
+    }
 }
 
 ATTTime::~ATTTime()
@@ -73,17 +76,18 @@ ATTTime::~ATTTime()
 }
 
   
-double 
+double
 ATTTime::normalized_atttime()
 {
-    return sign*(att_time_h  + att_time_m/60.);
+    return minutes / 60.;
 }
 
 
-wxString 
+wxString
 ATTTime::atttime()
 {
-    wxString _t;
-    _t << ((sign!=-1)?"":"-") << ((att_time_h<10)?"0":"") << att_time_h << ((att_time_m<10)?"0":"") << (int)(att_time_m);
-    return _t;
+    if (!valid)
+        return wxEmptyString;
+    const int _m = minutes < 0 ? -minutes : minutes;
+    return wxString::Format("%s%02d%02d", minutes < 0 ? "-" : "", _m / 60, _m % 60);
 }

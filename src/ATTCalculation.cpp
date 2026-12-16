@@ -27,7 +27,7 @@
 #include "ATTCalculation.h"
 ///////////////////////////////////////////////////////////////////////////
 #include <iostream>
-#include <wx/math.h>
+#include <cmath>
 
 
 
@@ -43,13 +43,13 @@ ATTCalculation::~ATTCalculation()
 void 
 ATTCalculation::calculate()
 {
-    double HUG =  (double)(wxRound((calculate_hw (  m_StP.m_StPHW1H ))*10))/10.;  
+    double HUG =  std::round(calculate_hw (  m_StP.m_StPHW1H )*10)/10.;  
     m_ScPHW1H = m_StP.m_StPHW1H -m_ScP.m_StPSC + HUG + m_ScP.m_ScPSC;
-    HUG = (double)(wxRound((calculate_lw (  m_StP.m_StPLW1H ))*10))/10.;  
+    HUG = std::round(calculate_lw (  m_StP.m_StPLW1H )*10)/10.;  
     m_ScPLW1H = m_StP.m_StPLW1H -m_ScP.m_StPSC + HUG + m_ScP.m_ScPSC;
-    HUG = (double)(wxRound((calculate_hw ( m_StP.m_StPHW2H ))*10))/10.;
+    HUG = std::round(calculate_hw ( m_StP.m_StPHW2H )*10)/10.;
     m_ScPHW2H =  m_StP.m_StPHW2H -m_ScP.m_StPSC + HUG + m_ScP.m_ScPSC; 
-    HUG = (double)(wxRound((calculate_lw (  m_StP.m_StPLW2H ))*10))/10.;  
+    HUG = std::round(calculate_lw (  m_StP.m_StPLW2H )*10)/10.;  
     m_ScPLW2H = m_StP.m_StPLW2H -m_ScP.m_StPSC + HUG + m_ScP.m_ScPSC;  
 
     double ZUG = calculate_hwdt( m_StP.m_StPHW1T);
@@ -79,7 +79,7 @@ ATTCalculation::calculate_hw( double hwh )
     }
     else
     {
-        return m_ScP.m_ScPMHWN +( hwh - m_ScP.m_StPMHWN );
+        return m_ScP.m_ScPMHWN; // a difference, the same for springs and neaps
     }
 }
 
@@ -94,7 +94,7 @@ ATTCalculation::calculate_lw( double lwh )
     }
     else
     {
-        return m_ScP.m_ScPMLWN +( lwh - m_ScP.m_StPMLWN );
+        return m_ScP.m_ScPMLWN;
     }
 }
 
