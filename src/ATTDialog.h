@@ -74,6 +74,8 @@ protected:
     
     ATTPortFactory * att_factory;
     wxBoxSizer* main_sizer;
+    wxWindow* m_page;   // has the controls: the dialog itself, on Android a page that scrolls
+    void FitContents();
     ATTTimeValidator * my_validator;
     wxFloatingPointValidator< double > * my_dvalidator;
 

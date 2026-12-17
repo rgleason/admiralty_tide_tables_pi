@@ -25,6 +25,7 @@
  */
 
 #include "ATTDialog.h"
+#include "title_row.h"
 #include "ATTCalculation.h"
 #include "ATTServices.h"
 #include "ATTTime.h"
@@ -50,20 +51,25 @@ ATTDialog::ATTDialog( wxWindow* parent, wxWindowID id, const wxString& title, co
 
 void ATTDialog::CreateLayout( )
 {
+#ifdef OWN_TITLE_ROW
+    m_page = NewScrolledPage( this );
+#else
+    m_page = this;
+#endif
     main_sizer = new wxBoxSizer( wxVERTICAL );
 
     wxStaticBoxSizer* sbSizer0;
-    sbSizer0 = new wxStaticBoxSizer( new wxStaticBox( this, wxID_ANY, _("General info") ), wxHORIZONTAL );
+    sbSizer0 = new wxStaticBoxSizer( new wxStaticBox( m_page, wxID_ANY, _("General info") ), wxHORIZONTAL );
     main_sizer->Add(sbSizer0);
     
-    wxStaticText* m_DateLabel = new wxStaticText( this, wxID_ANY, _("Date"), wxDefaultPosition, wxDefaultSize, 0 );
+    wxStaticText* m_DateLabel = new wxStaticText( m_page, wxID_ANY, _("Date"), wxDefaultPosition, wxDefaultSize, 0 );
     sbSizer0->Add(m_DateLabel,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
         wxALL,        //   and make border all around
         3 );
     
-    m_Date = new  wxDatePickerCtrl ( this, wxID_ANY);
+    m_Date = new  wxDatePickerCtrl ( m_page, wxID_ANY);
     sbSizer0->Add(m_Date,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -75,11 +81,11 @@ void ATTDialog::CreateLayout( )
   
     
     wxStaticBoxSizer* sbSizer1;
-    sbSizer1 = new wxStaticBoxSizer( new wxStaticBox( this, wxID_ANY, _("Tide") ), wxHORIZONTAL );
+    sbSizer1 = new wxStaticBoxSizer( new wxStaticBox( m_page, wxID_ANY, _("Tide") ), wxHORIZONTAL );
     main_sizer->Add(sbSizer1);
     
     wxStaticBoxSizer* sbStPSizer;
-    sbStPSizer = new wxStaticBoxSizer( new wxStaticBox( this, wxID_ANY, _("Standard Port") ), wxVERTICAL );
+    sbStPSizer = new wxStaticBoxSizer( new wxStaticBox( m_page, wxID_ANY, _("Standard Port") ), wxVERTICAL );
     sbSizer1->Add(sbStPSizer,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -91,14 +97,14 @@ void ATTDialog::CreateLayout( )
     
     
         
-    wxStaticText* m_StPNameLabel = new wxStaticText( this, wxID_ANY, _("Name"), wxDefaultPosition, wxDefaultSize, 0 );
+    wxStaticText* m_StPNameLabel = new wxStaticText( m_page, wxID_ANY, _("Name"), wxDefaultPosition, wxDefaultSize, 0 );
     _stp_name_sizer->Add(m_StPNameLabel,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
         wxALL,        //   and make border all around
         3 );
     
-    m_StPName= new wxComboBox (this, wxID_ANY );
+    m_StPName= new wxComboBox (m_page, wxID_ANY );
     _stp_name_sizer->Add(m_StPName,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -113,63 +119,63 @@ void ATTDialog::CreateLayout( )
     sbStPSizer->Add( _stp_tide_sizer);
     
           
-    wxStaticText* m_StPLW1Label = new wxStaticText( this, wxID_ANY, _("LW1"), wxDefaultPosition, wxDefaultSize, 0 );
+    wxStaticText* m_StPLW1Label = new wxStaticText( m_page, wxID_ANY, _("LW1"), wxDefaultPosition, wxDefaultSize, 0 );
     _stp_tide_sizer->Add(m_StPLW1Label,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
         wxALL,        //   and make border all around
         3 );
     
-    m_StPLW1T= new wxTextCtrl (this, wxID_ANY,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator );
+    m_StPLW1T= new wxTextCtrl (m_page, wxID_ANY,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator );
     _stp_tide_sizer->Add(m_StPLW1T,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
         wxALL,        //   and make border all around
         3 ); 
    
-    m_StPLW1H= new wxTextCtrl (this, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator );
+    m_StPLW1H= new wxTextCtrl (m_page, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator );
     _stp_tide_sizer->Add(m_StPLW1H,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
         wxALL,        //   and make border all around
         3 );   
     
-    wxStaticText* m_StPHW1Label = new wxStaticText( this, wxID_ANY, _("HW1"), wxDefaultPosition, wxDefaultSize, 0 );
+    wxStaticText* m_StPHW1Label = new wxStaticText( m_page, wxID_ANY, _("HW1"), wxDefaultPosition, wxDefaultSize, 0 );
     _stp_tide_sizer->Add(m_StPHW1Label,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
         wxALL,        //   and make border all around
         3 );
     
-    m_StPHW1T= new wxTextCtrl (this, wxID_ANY,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator  );
+    m_StPHW1T= new wxTextCtrl (m_page, wxID_ANY,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator  );
     _stp_tide_sizer->Add(m_StPHW1T,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
         wxALL,        //   and make border all around
         3 );  
     
-    m_StPHW1H= new wxTextCtrl (this, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator );
+    m_StPHW1H= new wxTextCtrl (m_page, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator );
     _stp_tide_sizer->Add(m_StPHW1H,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
         wxALL,        //   and make border all around
         3 );  
     
-    wxStaticText* m_StPLW2Label = new wxStaticText( this, wxID_ANY, _("LW2"), wxDefaultPosition, wxDefaultSize, 0 );
+    wxStaticText* m_StPLW2Label = new wxStaticText( m_page, wxID_ANY, _("LW2"), wxDefaultPosition, wxDefaultSize, 0 );
     _stp_tide_sizer->Add(m_StPLW2Label,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
         wxALL,        //   and make border all around
         3 );
     
-    m_StPLW2T= new wxTextCtrl (this, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator );
+    m_StPLW2T= new wxTextCtrl (m_page, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator );
     _stp_tide_sizer->Add(m_StPLW2T,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
         wxALL,        //   and make border all around
         3 );  
     
-    m_StPLW2H= new wxTextCtrl (this, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator );
+    m_StPLW2H= new wxTextCtrl (m_page, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator );
     _stp_tide_sizer->Add(m_StPLW2H,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -177,21 +183,21 @@ void ATTDialog::CreateLayout( )
         3 );  
     
     
-    wxStaticText* m_StPHW2Label = new wxStaticText( this, wxID_ANY, _("HW2"), wxDefaultPosition, wxDefaultSize, 0 );
+    wxStaticText* m_StPHW2Label = new wxStaticText( m_page, wxID_ANY, _("HW2"), wxDefaultPosition, wxDefaultSize, 0 );
     _stp_tide_sizer->Add(m_StPHW2Label,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
         wxALL,        //   and make border all around
         3 );
     
-    m_StPHW2T= new wxTextCtrl (this, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator );
+    m_StPHW2T= new wxTextCtrl (m_page, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator );
     _stp_tide_sizer->Add(m_StPHW2T,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
         wxALL,        //   and make border all around
         3 );  
     
-    m_StPHW2H= new wxTextCtrl (this, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator );
+    m_StPHW2H= new wxTextCtrl (m_page, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator );
     _stp_tide_sizer->Add(m_StPHW2H,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -205,7 +211,7 @@ void ATTDialog::CreateLayout( )
     
     
     wxStaticBoxSizer* sbScPSizer;
-    sbScPSizer = new wxStaticBoxSizer( new wxStaticBox( this, wxID_ANY, _("Secondary Port") ), wxVERTICAL );
+    sbScPSizer = new wxStaticBoxSizer( new wxStaticBox( m_page, wxID_ANY, _("Secondary Port") ), wxVERTICAL );
     sbSizer1->Add(sbScPSizer,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -216,14 +222,14 @@ void ATTDialog::CreateLayout( )
     sbScPSizer->Add( _scp_name_sizer);
     
     
-    wxStaticText* m_ScPNameLabel = new wxStaticText( this, wxID_ANY, _("Name"), wxDefaultPosition, wxDefaultSize, 0 );
+    wxStaticText* m_ScPNameLabel = new wxStaticText( m_page, wxID_ANY, _("Name"), wxDefaultPosition, wxDefaultSize, 0 );
     _scp_name_sizer->Add(m_ScPNameLabel,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
         wxALL,        //   and make border all around
         3 );
     
-    m_ScPName= new wxComboBox (this, wxID_ANY );
+    m_ScPName= new wxComboBox (m_page, wxID_ANY );
     _scp_name_sizer->Add(m_ScPName,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -238,7 +244,7 @@ void ATTDialog::CreateLayout( )
     
         
           
-    wxStaticText* m_ScPLW1Label = new wxStaticText( this, wxID_ANY, _("LW1"), wxDefaultPosition, wxDefaultSize);
+    wxStaticText* m_ScPLW1Label = new wxStaticText( m_page, wxID_ANY, _("LW1"), wxDefaultPosition, wxDefaultSize);
     _scp_tide_sizer->Add(m_ScPLW1Label,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -246,7 +252,7 @@ void ATTDialog::CreateLayout( )
         3
         );   
     
-    m_ScPLW1T= new wxTextCtrl (this, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize,  wxTE_READONLY  );
+    m_ScPLW1T= new wxTextCtrl (m_page, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize,  wxTE_READONLY  );
     _scp_tide_sizer->Add(m_ScPLW1T,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -254,7 +260,7 @@ void ATTDialog::CreateLayout( )
         3
         );   
     
-    m_ScPLW1H= new wxTextCtrl (this, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize,  wxTE_READONLY   );
+    m_ScPLW1H= new wxTextCtrl (m_page, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize,  wxTE_READONLY   );
     _scp_tide_sizer->Add(m_ScPLW1H,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -263,7 +269,7 @@ void ATTDialog::CreateLayout( )
         );   
     
     
-    wxStaticText* m_ScPHW1Label = new wxStaticText( this, wxID_ANY, _("HW1"), wxDefaultPosition, wxDefaultSize, 0 );
+    wxStaticText* m_ScPHW1Label = new wxStaticText( m_page, wxID_ANY, _("HW1"), wxDefaultPosition, wxDefaultSize, 0 );
     _scp_tide_sizer->Add(m_ScPHW1Label,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -271,7 +277,7 @@ void ATTDialog::CreateLayout( )
         3
         );   
     
-    m_ScPHW1T= new wxTextCtrl (this, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize,  wxTE_READONLY    );
+    m_ScPHW1T= new wxTextCtrl (m_page, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize,  wxTE_READONLY    );
     _scp_tide_sizer->Add(m_ScPHW1T,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -279,7 +285,7 @@ void ATTDialog::CreateLayout( )
         3
         );   
     
-    m_ScPHW1H= new wxTextCtrl (this, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize,  wxTE_READONLY    );
+    m_ScPHW1H= new wxTextCtrl (m_page, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize,  wxTE_READONLY    );
     _scp_tide_sizer->Add(m_ScPHW1H,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -287,7 +293,7 @@ void ATTDialog::CreateLayout( )
         3
         );    
     
-        wxStaticText* m_ScPLW2Label = new wxStaticText( this, wxID_ANY, _("LW2"), wxDefaultPosition, wxDefaultSize, 0 );
+        wxStaticText* m_ScPLW2Label = new wxStaticText( m_page, wxID_ANY, _("LW2"), wxDefaultPosition, wxDefaultSize, 0 );
     _scp_tide_sizer->Add(m_ScPLW2Label,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -295,7 +301,7 @@ void ATTDialog::CreateLayout( )
         3
         );   
     
-    m_ScPLW2T= new wxTextCtrl (this, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize,  wxTE_READONLY    );
+    m_ScPLW2T= new wxTextCtrl (m_page, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize,  wxTE_READONLY    );
     _scp_tide_sizer->Add(m_ScPLW2T,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -303,7 +309,7 @@ void ATTDialog::CreateLayout( )
         3
         );    
     
-    m_ScPLW2H= new wxTextCtrl (this, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize,  wxTE_READONLY    );
+    m_ScPLW2H= new wxTextCtrl (m_page, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize,  wxTE_READONLY    );
     _scp_tide_sizer->Add(m_ScPLW2H,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -312,7 +318,7 @@ void ATTDialog::CreateLayout( )
         );    
     
     
-        wxStaticText* m_ScPHW2Label = new wxStaticText( this, wxID_ANY, _("HW2"), wxDefaultPosition, wxDefaultSize, 0 );
+        wxStaticText* m_ScPHW2Label = new wxStaticText( m_page, wxID_ANY, _("HW2"), wxDefaultPosition, wxDefaultSize, 0 );
     _scp_tide_sizer->Add(m_ScPHW2Label,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -320,7 +326,7 @@ void ATTDialog::CreateLayout( )
         3
         );   
     
-    m_ScPHW2T= new wxTextCtrl (this, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize,  wxTE_READONLY    );
+    m_ScPHW2T= new wxTextCtrl (m_page, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize,  wxTE_READONLY    );
     _scp_tide_sizer->Add(m_ScPHW2T,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -328,7 +334,7 @@ void ATTDialog::CreateLayout( )
         3
         );   
     
-    m_ScPHW2H= new wxTextCtrl (this, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize,  wxTE_READONLY    );
+    m_ScPHW2H= new wxTextCtrl (m_page, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize,  wxTE_READONLY    );
     _scp_tide_sizer->Add(m_ScPHW2H,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -342,62 +348,62 @@ void ATTDialog::CreateLayout( )
     
     
     wxStaticBoxSizer* sbSizer2;
-    sbSizer2 = new wxStaticBoxSizer( new wxStaticBox( this, wxID_ANY, _("Calculation") ), wxVERTICAL );
+    sbSizer2 = new wxStaticBoxSizer( new wxStaticBox( m_page, wxID_ANY, _("Calculation") ), wxVERTICAL );
 
     
     wxFlexGridSizer * _scp_tide_calc_sizer = new  wxFlexGridSizer 	( 	8   );
     sbSizer2->Add( _scp_tide_calc_sizer);
     
-    wxStaticText* m_ScPCalcHolderLabel = new wxStaticText( this, wxID_ANY, _("Port"), wxDefaultPosition, wxDefaultSize, 0 );
+    wxStaticText* m_ScPCalcHolderLabel = new wxStaticText( m_page, wxID_ANY, _("Port"), wxDefaultPosition, wxDefaultSize, 0 );
     _scp_tide_calc_sizer->Add(m_ScPCalcHolderLabel,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
         wxALL,        //   and make border all around
         3 );
     
-     wxStaticText* m_ScPCalcHWLabel = new wxStaticText( this, wxID_ANY, _("HW"), wxDefaultPosition, wxDefaultSize, 0 );
+     wxStaticText* m_ScPCalcHWLabel = new wxStaticText( m_page, wxID_ANY, _("HW"), wxDefaultPosition, wxDefaultSize, 0 );
     _scp_tide_calc_sizer->Add(m_ScPCalcHWLabel,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
         wxALL,        //   and make border all around
         3 );
      
-    wxStaticText* m_ScPCalcLWLabel = new wxStaticText( this, wxID_ANY, _("LW"), wxDefaultPosition, wxDefaultSize, 0 );
+    wxStaticText* m_ScPCalcLWLabel = new wxStaticText( m_page, wxID_ANY, _("LW"), wxDefaultPosition, wxDefaultSize, 0 );
     _scp_tide_calc_sizer->Add(m_ScPCalcLWLabel,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
         wxALL,        //   and make border all around
         3 );   
     
-      wxStaticText* m_ScPCalcMHWSLabel = new wxStaticText( this, wxID_ANY, _("MHWS"), wxDefaultPosition, wxDefaultSize, 0 );
+      wxStaticText* m_ScPCalcMHWSLabel = new wxStaticText( m_page, wxID_ANY, _("MHWS"), wxDefaultPosition, wxDefaultSize, 0 );
     _scp_tide_calc_sizer->Add(m_ScPCalcMHWSLabel,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
         wxALL,        //   and make border all around
         3 );
   
-      wxStaticText* m_ScPCalcMHWNLabel = new wxStaticText( this, wxID_ANY, _("MHWN"), wxDefaultPosition, wxDefaultSize, 0 );
+      wxStaticText* m_ScPCalcMHWNLabel = new wxStaticText( m_page, wxID_ANY, _("MHWN"), wxDefaultPosition, wxDefaultSize, 0 );
     _scp_tide_calc_sizer->Add(m_ScPCalcMHWNLabel,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
         wxALL,        //   and make border all around
         3 );
 
-      wxStaticText* m_ScPCalcMLWSLabel = new wxStaticText( this, wxID_ANY, _("MLWS"), wxDefaultPosition, wxDefaultSize, 0 );
+      wxStaticText* m_ScPCalcMLWSLabel = new wxStaticText( m_page, wxID_ANY, _("MLWS"), wxDefaultPosition, wxDefaultSize, 0 );
     _scp_tide_calc_sizer->Add(m_ScPCalcMLWSLabel,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
         wxALL,        //   and make border all around
         3 );
   
-      wxStaticText* m_ScPCalcMLWNLabel = new wxStaticText( this, wxID_ANY, _("MLWN"), wxDefaultPosition, wxDefaultSize, 0 );
+      wxStaticText* m_ScPCalcMLWNLabel = new wxStaticText( m_page, wxID_ANY, _("MLWN"), wxDefaultPosition, wxDefaultSize, 0 );
     _scp_tide_calc_sizer->Add(m_ScPCalcMLWNLabel,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
         wxALL,        //   and make border all around
         3 );
     
-       wxStaticText* m_ScPCalcSCLabel = new wxStaticText( this, wxID_ANY, _("SC"), wxDefaultPosition, wxDefaultSize, 0 );
+       wxStaticText* m_ScPCalcSCLabel = new wxStaticText( m_page, wxID_ANY, _("SC"), wxDefaultPosition, wxDefaultSize, 0 );
     _scp_tide_calc_sizer->Add(m_ScPCalcSCLabel,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -405,7 +411,7 @@ void ATTDialog::CreateLayout( )
         3 );   
     
     
-     m_StPName2Label = new wxStaticText( this, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize, 0 );
+     m_StPName2Label = new wxStaticText( m_page, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize, 0 );
     _scp_tide_calc_sizer->Add(m_StPName2Label,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -416,7 +422,7 @@ void ATTDialog::CreateLayout( )
     wxFlexGridSizer * _scp_hw_calc_sizer = new  wxFlexGridSizer 	( 	2   );
     _scp_tide_calc_sizer->Add( _scp_hw_calc_sizer);
     
-    m_ScPHWT1= new wxTextCtrl (this, wxID_ANY,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator );
+    m_ScPHWT1= new wxTextCtrl (m_page, wxID_ANY,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator );
     _scp_hw_calc_sizer->Add(m_ScPHWT1,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -424,7 +430,7 @@ void ATTDialog::CreateLayout( )
         3 );  
     *m_ScPHWT1 << "0000";
     
-    m_ScPHWT2= new wxTextCtrl (this, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator);
+    m_ScPHWT2= new wxTextCtrl (m_page, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator);
     _scp_hw_calc_sizer->Add(m_ScPHWT2,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -432,13 +438,13 @@ void ATTDialog::CreateLayout( )
         3 );   
     *m_ScPHWT2 << "0600";
         
-    wxStaticText* m_ScPHWT1and1 = new wxStaticText( this, wxID_ANY, _("and"), wxDefaultPosition, wxDefaultSize, 0 );
+    wxStaticText* m_ScPHWT1and1 = new wxStaticText( m_page, wxID_ANY, _("and"), wxDefaultPosition, wxDefaultSize, 0 );
     _scp_hw_calc_sizer->Add(m_ScPHWT1and1,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
         wxALL,        //   and make border all around
         3 );
-     wxStaticText* m_ScPHWT1and2 = new wxStaticText( this, wxID_ANY, _("and"), wxDefaultPosition, wxDefaultSize, 0 );
+     wxStaticText* m_ScPHWT1and2 = new wxStaticText( m_page, wxID_ANY, _("and"), wxDefaultPosition, wxDefaultSize, 0 );
     _scp_hw_calc_sizer->Add(m_ScPHWT1and2,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -446,7 +452,7 @@ void ATTDialog::CreateLayout( )
         3 );
     
       
-    m_ScPHWT3= new wxTextCtrl (this, wxID_ANY,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator );
+    m_ScPHWT3= new wxTextCtrl (m_page, wxID_ANY,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator );
     _scp_hw_calc_sizer->Add(m_ScPHWT3,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -454,7 +460,7 @@ void ATTDialog::CreateLayout( )
         3 );  
      *m_ScPHWT3 << "1200";
     
-    m_ScPHWT4= new wxTextCtrl (this, wxID_ANY,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator );
+    m_ScPHWT4= new wxTextCtrl (m_page, wxID_ANY,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator );
     _scp_hw_calc_sizer->Add(m_ScPHWT4,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -466,7 +472,7 @@ void ATTDialog::CreateLayout( )
     wxFlexGridSizer * _scp_lw_calc_sizer = new  wxFlexGridSizer 	( 	2   );
     _scp_tide_calc_sizer->Add( _scp_lw_calc_sizer);
     
-    m_ScPLWT1= new wxTextCtrl (this, wxID_ANY,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator );
+    m_ScPLWT1= new wxTextCtrl (m_page, wxID_ANY,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator );
     _scp_lw_calc_sizer->Add(m_ScPLWT1,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -474,7 +480,7 @@ void ATTDialog::CreateLayout( )
         3 );   
     *m_ScPLWT1 << "0100";
     
-    m_ScPLWT2= new wxTextCtrl (this, wxID_ANY,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator );
+    m_ScPLWT2= new wxTextCtrl (m_page, wxID_ANY,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator );
     _scp_lw_calc_sizer->Add(m_ScPLWT2,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -482,13 +488,13 @@ void ATTDialog::CreateLayout( )
         3 );   
     *m_ScPLWT2 << "0800";
         
-    wxStaticText* m_ScPLWT1and1 = new wxStaticText( this, wxID_ANY, _("and"), wxDefaultPosition, wxDefaultSize, 0 );
+    wxStaticText* m_ScPLWT1and1 = new wxStaticText( m_page, wxID_ANY, _("and"), wxDefaultPosition, wxDefaultSize, 0 );
     _scp_lw_calc_sizer->Add(m_ScPLWT1and1,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
         wxALL,        //   and make border all around
         3 );
-     wxStaticText* m_ScPLWT1and2 = new wxStaticText( this, wxID_ANY, _("and"), wxDefaultPosition, wxDefaultSize, 0 );
+     wxStaticText* m_ScPLWT1and2 = new wxStaticText( m_page, wxID_ANY, _("and"), wxDefaultPosition, wxDefaultSize, 0 );
     _scp_lw_calc_sizer->Add(m_ScPLWT1and2,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -496,7 +502,7 @@ void ATTDialog::CreateLayout( )
         3 );
     
       
-    m_ScPLWT3= new wxTextCtrl (this, wxID_ANY,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator );
+    m_ScPLWT3= new wxTextCtrl (m_page, wxID_ANY,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator );
     _scp_lw_calc_sizer->Add(m_ScPLWT3,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -504,7 +510,7 @@ void ATTDialog::CreateLayout( )
         3 );  
     *m_ScPLWT3 << "1400";
     
-    m_ScPLWT4= new wxTextCtrl (this, wxID_ANY,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator );
+    m_ScPLWT4= new wxTextCtrl (m_page, wxID_ANY,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator );
     _scp_lw_calc_sizer->Add(m_ScPLWT4,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -514,7 +520,7 @@ void ATTDialog::CreateLayout( )
     
     // mean leavel on st p
     
-    m_StPMHWS= new wxTextCtrl (this, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator );
+    m_StPMHWS= new wxTextCtrl (m_page, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator );
     _scp_tide_calc_sizer->Add(m_StPMHWS,
         0,            // make vertically stretchable
             // make horizontally stretchable
@@ -522,7 +528,7 @@ void ATTDialog::CreateLayout( )
         3 );  
     *m_StPMHWS << 0;   
     
-    m_StPMHWN= new wxTextCtrl (this, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator );
+    m_StPMHWN= new wxTextCtrl (m_page, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator );
     _scp_tide_calc_sizer->Add(m_StPMHWN,
         0,            // make vertically stretchable
             // make horizontally stretchable
@@ -530,7 +536,7 @@ void ATTDialog::CreateLayout( )
         3 );  
     *m_StPMHWN << 0;   
       
-    m_StPMLWS= new wxTextCtrl (this, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator );
+    m_StPMLWS= new wxTextCtrl (m_page, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator );
     _scp_tide_calc_sizer->Add(m_StPMLWS,
         0,            // make vertically stretchable
             // make horizontally stretchable
@@ -538,7 +544,7 @@ void ATTDialog::CreateLayout( )
         3 );  
     *m_StPMLWS << 0;   
     
-    m_StPMLWN= new wxTextCtrl (this, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator );
+    m_StPMLWN= new wxTextCtrl (m_page, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator );
     _scp_tide_calc_sizer->Add(m_StPMLWN,
         0,            // make vertically stretchable
             // make horizontally stretchable
@@ -546,7 +552,7 @@ void ATTDialog::CreateLayout( )
         3 );  
      *m_StPMLWN << 0;   
         
-    m_StPSC= new wxTextCtrl (this, wxID_ANY  ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator);
+    m_StPSC= new wxTextCtrl (m_page, wxID_ANY  ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator);
     _scp_tide_calc_sizer->Add(m_StPSC,
         0,            // make vertically stretchable
             // make horizontally stretchable
@@ -556,7 +562,7 @@ void ATTDialog::CreateLayout( )
     
     // differences for secondary port 
     
-    m_ScPName2Label = new wxStaticText( this, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize, 0 );
+    m_ScPName2Label = new wxStaticText( m_page, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize, 0 );
     _scp_tide_calc_sizer->Add(m_ScPName2Label,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -567,7 +573,7 @@ void ATTDialog::CreateLayout( )
     wxFlexGridSizer * _scp_diff_hw_calc_sizer = new  wxFlexGridSizer 	( 	2   );
     _scp_tide_calc_sizer->Add( _scp_diff_hw_calc_sizer);
     
-    m_ScPDHWT1= new wxTextCtrl (this, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator);
+    m_ScPDHWT1= new wxTextCtrl (m_page, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator);
     _scp_diff_hw_calc_sizer->Add(m_ScPDHWT1,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -575,7 +581,7 @@ void ATTDialog::CreateLayout( )
         3 );  
      *m_ScPDHWT1 << "0000";
     
-    m_ScPDHWT2= new wxTextCtrl (this, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator);
+    m_ScPDHWT2= new wxTextCtrl (m_page, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator);
     _scp_diff_hw_calc_sizer->Add(m_ScPDHWT2,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -587,7 +593,7 @@ void ATTDialog::CreateLayout( )
     wxFlexGridSizer * _scp_diff_lw_calc_sizer = new  wxFlexGridSizer 	( 	2   );
     _scp_tide_calc_sizer->Add( _scp_diff_lw_calc_sizer);
     
-    m_ScPDLWT1= new wxTextCtrl (this, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator);
+    m_ScPDLWT1= new wxTextCtrl (m_page, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator);
     _scp_diff_lw_calc_sizer->Add(m_ScPDLWT1,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -595,7 +601,7 @@ void ATTDialog::CreateLayout( )
         3 );  
     *m_ScPDLWT1 << "0000";
     
-    m_ScPDLWT2= new wxTextCtrl (this, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator);
+    m_ScPDLWT2= new wxTextCtrl (m_page, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_validator);
     _scp_diff_lw_calc_sizer->Add(m_ScPDLWT2,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -607,7 +613,7 @@ void ATTDialog::CreateLayout( )
     
     
         
-    m_ScPMHWS= new wxTextCtrl (this, wxID_ANY  ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator);
+    m_ScPMHWS= new wxTextCtrl (m_page, wxID_ANY  ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator);
     _scp_tide_calc_sizer->Add(m_ScPMHWS,
         0,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -615,7 +621,7 @@ void ATTDialog::CreateLayout( )
         3 );  
     *m_ScPMHWS << 0; 
     
-    m_ScPMHWN= new wxTextCtrl (this, wxID_ANY  ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator);
+    m_ScPMHWN= new wxTextCtrl (m_page, wxID_ANY  ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator);
     _scp_tide_calc_sizer->Add(m_ScPMHWN,
         0,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -623,7 +629,7 @@ void ATTDialog::CreateLayout( )
         3 );  
     *m_ScPMHWN << 0; 
       
-    m_ScPMLWS= new wxTextCtrl (this, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator );
+    m_ScPMLWS= new wxTextCtrl (m_page, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator );
     _scp_tide_calc_sizer->Add(m_ScPMLWS,
         0,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -631,7 +637,7 @@ void ATTDialog::CreateLayout( )
         3 );    
     *m_ScPMLWS << 0; 
     
-    m_ScPMLWN= new wxTextCtrl (this, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator );
+    m_ScPMLWN= new wxTextCtrl (m_page, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator );
     _scp_tide_calc_sizer->Add(m_ScPMLWN,
         0,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -639,7 +645,7 @@ void ATTDialog::CreateLayout( )
         3 );    
     *m_ScPMLWN << 0; 
     
-    m_ScPSC= new wxTextCtrl (this, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator );
+    m_ScPSC= new wxTextCtrl (m_page, wxID_ANY ,wxEmptyString,wxDefaultPosition,wxDefaultSize,0, *my_dvalidator );
     _scp_tide_calc_sizer->Add(m_ScPSC,
         0,            // make vertically stretchable
             // make horizontally stretchable
@@ -653,19 +659,19 @@ void ATTDialog::CreateLayout( )
     wxFlexGridSizer* sbButtonSizer = new wxFlexGridSizer(  3 );
     
     
-    m_bSave = new wxButton( this, wxID_ANY, _("Save")); 
+    m_bSave = new wxButton( m_page, wxID_ANY, _("Save")); 
      sbButtonSizer->Add(m_bSave,
         0,            // make vertically stretchable
             // make horizontally stretchable
         wxALL,        //   and make border all around
         3);
-    m_bCalculate = new wxButton( this, wxID_ANY, _("CALCULATE!")); 
+    m_bCalculate = new wxButton( m_page, wxID_ANY, _("CALCULATE!")); 
      sbButtonSizer->Add(m_bCalculate,
         0,            // make vertically stretchable
             // make horizontally stretchable
         wxALL,        //   and make border all around
         3);
-    m_bClose = new wxButton( this, wxID_ANY, _("Close")); 
+    m_bClose = new wxButton( m_page, wxID_ANY, _("Close")); 
      sbButtonSizer->Add(m_bClose,
         0,            // make vertically stretchable
             // make horizontally stretchable
@@ -679,7 +685,7 @@ void ATTDialog::CreateLayout( )
      
     main_sizer->Add(sbButtonSizer);
 
-    m_Status = new wxStaticText( this, wxID_ANY, wxEmptyString );
+    m_Status = new wxStaticText( m_page, wxID_ANY, wxEmptyString );
     main_sizer->Add(m_Status, 0, wxEXPAND | wxALL, 5);
 
     UpdatePortLists();
@@ -688,10 +694,25 @@ void ATTDialog::CreateLayout( )
     
     
 
-    this->SetSizer( main_sizer );
+    m_page->SetSizer( main_sizer );
+#ifdef OWN_TITLE_ROW
+    AddDialogPage( this, m_page );
+#else
     SetMinClientSize( main_sizer->GetMinSize()); 
     this->Layout();
     this->Centre( wxBOTH );
+#endif
+}
+
+// After a label got a longer text
+void ATTDialog::FitContents()
+{
+#ifdef OWN_TITLE_ROW
+    m_page->FitInside();
+    m_page->Layout();
+#else
+    SetMinClientSize( main_sizer->GetMinSize());
+#endif
 }
 
 
@@ -718,7 +739,11 @@ static wxString HeightText( double height )
 void ATTDialog::ShowStatus( const wxString& text )
 {
     m_Status->SetLabel( text );
+#ifdef OWN_TITLE_ROW
+    FitContents();
+#else
     Layout();
+#endif
 }
 
 void ATTDialog::ClearResults()
@@ -1029,7 +1054,7 @@ void ATTDialog::OnStPEnter( wxCommandEvent& event )
     if ( att_factory->hasStandardPort(portname, m_Date->GetValue() ) )
         LoadStandardPort( portname );
     m_StPName2Label->SetLabel( portname ) ;
-    SetMinClientSize( main_sizer->GetMinSize());
+    FitContents();
     event.Skip();
 }
 
@@ -1039,6 +1064,6 @@ void ATTDialog::OnScPEnter( wxCommandEvent& event )
     if ( att_factory->hasSecondaryPort(portname, m_Date->GetValue() ) )
         LoadSecondaryPort( portname );
     m_ScPName2Label->SetLabel( portname );
-    SetMinClientSize( main_sizer->GetMinSize());
+    FitContents();
     event.Skip();
 }

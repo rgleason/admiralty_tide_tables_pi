@@ -74,7 +74,7 @@ set(LONG_DESCRIPTION "Admiralty tide calculations")
 
 set(VERSION_MAJOR "0")
 set(VERSION_MINOR "2")
-set(VERSION_PATCH "0")
+set(VERSION_PATCH "1")
 set(VERSION_TWEAK "0")
 set(VERSION_DATE  "16/12/2026")#DD/MM/YYYY format
 set(OCPN_MIN_VERSION "ov58")
@@ -193,6 +193,7 @@ SET(SRCS
  		src/att_pi.cpp
  		src/tool_icon.cpp
  		src/tool_icon.h
+ 		src/title_row.h
         src/att_pi.h
  	)
 
