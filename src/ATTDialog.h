@@ -76,24 +76,24 @@ protected:
     
     ATTPortFactory * att_factory;
     wxBoxSizer* main_sizer;
-    wxWindow* m_page;   // has the controls: the dialog itself, on Android a page that scrolls
+    wxWindow* m_page;   // has the controls, and scrolls
     void FitContents();
 #ifdef OWN_TITLE_ROW
     android_dialog::ScrolledPage* m_scrolled;
+#else
+    wxScrolledWindow* m_scrolled;
 #endif
     ATTTimeValidator * my_validator;
     wxFloatingPointValidator< double > * my_dvalidator;
 
 #ifdef OWN_TITLE_ROW
-    typedef TouchDate DateControl;
     typedef PortBox PortControl;
 #else
-    typedef wxDatePickerCtrl DateControl;
     typedef wxComboBox PortControl;
 #endif
 
     // all input elements:
-    DateControl * m_Date;
+    TouchDate * m_Date;
     
     PortControl * m_StPName;
     wxTextCtrl * m_StPLW1T;

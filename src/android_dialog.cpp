@@ -2,9 +2,8 @@
 
 #include "android_dialog.h"
 
-#ifdef OWN_TITLE_ROW
-
 #include <cmath>
+#include <set>
 
 #include <wx/notebook.h>
 #include <wx/pickerbase.h>
@@ -46,6 +45,14 @@ struct DragHandler {
   std::function<void()> end;
 };
 
+class FingerDrag;
+
+// All that exist now, for ReleaseTouch()
+std::set<FingerDrag*>& Drags() {
+  static std::set<FingerDrag*> drags;
+  return drags;
+}
+
 #ifdef __OCPN__ANDROID__
 // Watches Qt's mouse events, which Qt also makes from touches. The wx mouse
 // and gesture events are not reliable on Android: a label consumes the
@@ -57,7 +64,9 @@ public:
     window->GetHandle()->installEventFilter(this);
     // Or a finger that moves a little starts a pan, and the rest is lost
     window->GetHandle()->ungrabGesture(Qt::PanGesture);
+    Drags().insert(this);
   }
+  ~FingerDrag() override { Drags().erase(this); }
 
 protected:
   bool eventFilter(QObject*, QEvent* event) override {
@@ -87,22 +96,25 @@ private:
   wxPoint m_origin;
 };
 #else
-// The same with wx mouse events, for a test on a desktop
+// The same with wx mouse events, for other systems
 class FingerDrag : public wxEvtHandler {
 public:
   FingerDrag(wxWindow* window, const DragHandler& handler)
       : m_window(window), m_handler(handler), m_active(false) {
     window->Bind(wxEVT_LEFT_DOWN, &FingerDrag::OnMouse, this);
+    window->Bind(wxEVT_LEFT_DCLICK, &FingerDrag::OnMouse, this);
     window->Bind(wxEVT_MOTION, &FingerDrag::OnMouse, this);
     window->Bind(wxEVT_LEFT_UP, &FingerDrag::OnMouse, this);
     window->Bind(wxEVT_MOUSE_CAPTURE_LOST,
                  [this](wxMouseCaptureLostEvent&) { m_active = false; });
+    Drags().insert(this);
   }
+  ~FingerDrag() override { Drags().erase(this); }
 
 private:
   void OnMouse(wxMouseEvent& event) {
     const wxPoint pos = m_window->ClientToScreen(event.GetPosition());
-    if (event.LeftDown()) {
+    if (event.LeftDown() || event.LeftDClick()) {
       m_active = true;
       m_origin = pos;
       if (!m_window->HasCapture()) m_window->CaptureMouse();
@@ -358,6 +370,10 @@ void TitleRow::DragTo(wxPoint pos) {
   if (pos != rect.GetPosition()) m_frame.move(pos);
 }
 
+void ReleaseTouch() {
+  while (!Drags().empty()) delete *Drags().begin();
+}
+
 void IgnorePan(wxWindow* window) {
 #ifdef __OCPN__ANDROID__
   if (window->GetHandle()) window->GetHandle()->ungrabGesture(Qt::PanGesture);
@@ -486,7 +502,10 @@ void OnTap(wxWindow* window, std::function<void()> tapped) {
   handler.end = [moved, last, tapped]() {
     // One touch can arrive twice, as a touch and as a mouse click
     const wxLongLong now = wxGetLocalTimeMillis();
-    if (*moved || now - *last < 300) return;
+    if (*moved) return;
+#ifdef OWN_TITLE_ROW
+    if (now - *last < 300) return;
+#endif
     *last = now;
     tapped();
   };
@@ -1096,5 +1115,3 @@ TitleRow* SetUpDialog(wxDialog* dialog,
 }
 
 }  // namespace android_dialog
-
-#endif  // OWN_TITLE_ROW

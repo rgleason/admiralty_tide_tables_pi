@@ -1,14 +1,13 @@
 // A date and the name of a port, large enough for a finger. Android's own date
 // field and drop-down button are too small to hit, and its calendar has no X.
-// They have the functions of wxDatePickerCtrl and wxComboBox that the plugin
+// The date is used on all systems, with OpenCPN's font and colours only on
+// Android. They have the functions of wxDatePickerCtrl and wxComboBox that the plugin
 // uses, and send the same events.
 
 #ifndef TOUCH_INPUT_H
 #define TOUCH_INPUT_H
 
 #include "android_dialog.h"
-
-#ifdef OWN_TITLE_ROW
 
 #include <wx/datetime.h>
 
@@ -21,6 +20,7 @@ public:
     TouchButton( wxWindow* parent, Arrow arrow, std::function<void()> tapped );
     void SetText( const wxString& text );
     void SetUsable( bool usable );
+    bool AcceptsFocus() const override;
 
 private:
     void OnPaint( wxPaintEvent& event );
@@ -46,6 +46,7 @@ private:
     TouchButton* m_button;
 };
 
+#ifdef OWN_TITLE_ROW
 // A name that can be typed, and a button that opens the list of known ones.
 // Sends wxEVT_TEXT.
 class PortBox : public android_dialog::TouchControl
@@ -66,6 +67,7 @@ private:
     TouchButton* m_button;
     wxArrayString m_names;
 };
+#endif
 
 // A calendar in a window of its own. Returns an invalid date if it is closed
 // without choosing a day.
@@ -85,7 +87,5 @@ private:
     wxStaticText* m_title;
     Days* m_days;
 };
-
-#endif
 
 #endif // TOUCH_INPUT_H

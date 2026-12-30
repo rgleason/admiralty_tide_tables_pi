@@ -6,7 +6,8 @@
 // here is sized from OpenCPN's own dialog font, which OpenCPN sets for the
 // screen and the user's font settings.
 //
-// For a test on a desktop, compile with OWN_TITLE_ROW defined.
+// OWN_TITLE_ROW: the windows have this header bar and corner. Other systems use
+// only the controls. For a test on a desktop, compile with it defined.
 
 #ifndef ANDROID_DIALOG_H_
 #define ANDROID_DIALOG_H_
@@ -14,8 +15,6 @@
 #if defined(__OCPN__ANDROID__) && !defined(OWN_TITLE_ROW)
 #define OWN_TITLE_ROW
 #endif
-
-#ifdef OWN_TITLE_ROW
 
 #include <functional>
 #include <memory>
@@ -65,6 +64,12 @@ private:
 
 // The corner to drag for resizing
 wxWindow* NewResizeGrip(wxWindow* parent, const Frame& frame);
+
+// Call at the end of DeInit(), after the windows were deleted. Android's
+// wxWidgets deletes the Qt part of a window only later, when OpenCPN has
+// unloaded the plugin already. What the plugin has added to it to follow a
+// finger must be gone by then, or OpenCPN crashes.
+void ReleaseTouch();
 
 // Keeps the window from taking drags that are meant for the header bar
 void IgnorePan(wxWindow* window);
@@ -225,7 +230,5 @@ wxColour Mix(const wxColour& a, const wxColour& b, double part);
 void StyleControls(wxDialog* dialog);
 
 }  // namespace android_dialog
-
-#endif  // OWN_TITLE_ROW
 
 #endif  // ANDROID_DIALOG_H_

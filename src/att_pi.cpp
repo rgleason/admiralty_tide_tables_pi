@@ -105,12 +105,13 @@ int att_pi::Init(void)
 
 bool att_pi::DeInit(void)
 {
-       if ( m_pATTDialog )
+    if ( m_pATTDialog )
     {
-        m_pATTDialog->Close();
+        m_pATTDialog->Hide();
         delete m_pATTDialog;
         m_pATTDialog = NULL;
     }
+    android_dialog::ReleaseTouch();
       
       return true;
 }

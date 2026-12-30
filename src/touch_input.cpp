@@ -2,19 +2,37 @@
 
 #include "touch_input.h"
 
-#ifdef OWN_TITLE_ROW
-
 #include <wx/dateevt.h>
 
 #include "ocpn_plugin.h"
 
 using namespace android_dialog;
 
-static void SetDialogFont( wxDC& dc )
+#ifdef OWN_TITLE_ROW
+// Android: OpenCPN's dialog font and colours
+static void SetDialogFont( wxDC& dc, wxWindow* )
 {
     const wxFont* font = GetOCPNScaledFont_PlugIn( "Dialog", 0 );
     if ( font && font->IsOk() ) dc.SetFont( *font );
 }
+static int Line( const wxWindow* ) { return LineHeight(); }
+static wxSize Extent( wxWindow*, const wxString& text ) { return TextSize( text ); }
+static Colours ColoursOf( wxWindow* ) { return OpenCPNColours(); }
+#else
+// Other systems: those of the window
+static void SetDialogFont( wxDC& dc, wxWindow* window ) { dc.SetFont( window->GetFont() ); }
+static int Line( const wxWindow* window ) { return window->GetCharHeight(); }
+static wxSize Extent( wxWindow* window, const wxString& text ) { return window->GetTextExtent( text ); }
+static Colours ColoursOf( wxWindow* window )
+{
+    Colours c;
+    c.back = window->GetParent()->GetBackgroundColour();
+    c.text = wxSystemSettings::GetColour( wxSYS_COLOUR_WINDOWTEXT );
+    c.field = wxSystemSettings::GetColour( wxSYS_COLOUR_WINDOW );
+    c.bar = c.tab = c.back;
+    return c;
+}
+#endif
 
 static void Fill( wxDC& dc, wxWindow* window )
 {
@@ -28,13 +46,33 @@ static void Fill( wxDC& dc, wxWindow* window )
 TouchButton::TouchButton( wxWindow* parent, Arrow arrow, std::function<void()> tapped )
     : TouchControl( parent, wxID_ANY ), m_arrow( arrow ), m_usable( true )
 {
-    const int h = LineHeight();
+    const int h = Line( this );
     SetMinSize( wxSize( 5 * h / 2, 2 * h ) );
     Bind( wxEVT_PAINT, &TouchButton::OnPaint, this );
     OnTap( this, [this, tapped]() {
         // Later, not inside the event of the touch: a window has its own events
         if ( m_usable ) CallAfter( [tapped]() { tapped(); } );
     } );
+#ifndef OWN_TITLE_ROW
+    Bind( wxEVT_CHAR_HOOK, [this, tapped]( wxKeyEvent& event ) {
+        const int key = event.GetKeyCode();
+        if ( m_usable && ( key == WXK_SPACE || key == WXK_RETURN || key == WXK_NUMPAD_ENTER ) )
+            CallAfter( [tapped]() { tapped(); } );
+        else
+            event.Skip();
+    } );
+    Bind( wxEVT_SET_FOCUS, [this]( wxFocusEvent& event ) { Refresh(); event.Skip(); } );
+    Bind( wxEVT_KILL_FOCUS, [this]( wxFocusEvent& event ) { Refresh(); event.Skip(); } );
+#endif
+}
+
+bool TouchButton::AcceptsFocus() const
+{
+#ifdef OWN_TITLE_ROW
+    return false;
+#else
+    return IsShown() && IsEnabled();    // with the Tab key
+#endif
 }
 
 void TouchButton::SetText( const wxString& text )
@@ -53,10 +91,10 @@ void TouchButton::OnPaint( wxPaintEvent& )
 {
     wxPaintDC dc( this );
     Fill( dc, this );
-    const Colours c = OpenCPNColours();
+    const Colours c = ColoursOf( this );
     const wxSize size = GetClientSize();
-    const int h = LineHeight(), line = wxMax( 1, h / 12 );
-    dc.SetPen( wxPen( Mix( c.back, c.text, 0.5 ), line ) );
+    const int h = Line( this ), line = wxMax( 1, h / 12 );
+    dc.SetPen( HasFocus() ? wxPen( wxColour( 0, 0x78, 0xd7 ), 2 * line ) : wxPen( Mix( c.back, c.text, 0.5 ), line ) );
     dc.SetBrush( wxBrush( Mix( c.field, c.text, 0.1 ) ) );
     dc.DrawRoundedRectangle( line / 2, line / 2, size.x - line, size.y - line, h / 4 );
 
@@ -64,7 +102,7 @@ void TouchButton::OnPaint( wxPaintEvent& )
     wxPoint middle( size.x / 2, size.y / 2 );
     if ( !m_text.empty() )
     {
-        SetDialogFont( dc );
+        SetDialogFont( dc, this );
         dc.SetTextForeground( ink );
         dc.SetBackgroundMode( wxTRANSPARENT );
         const wxSize text = dc.GetTextExtent( m_text );
@@ -104,10 +142,10 @@ static wxString DateText( const wxDateTime& date )
 TouchDate::TouchDate( wxWindow* parent )
     : TouchControl( parent, wxID_ANY ), m_date( wxDateTime::Today() )
 {
-    const int h = LineHeight();
+    const int h = Line( this );
     TouchButton* before = new TouchButton( this, TouchButton::LEFT, [this]() { Change( m_date - wxDateSpan::Day() ); } );
     m_button = new TouchButton( this, TouchButton::DOWN, [this]() { Choose(); } );
-    m_button->SetMinSize( wxSize( TextSize( "00 MMMM 0000" ).x + 2 * h, 2 * h ) );
+    m_button->SetMinSize( wxSize( Extent( this, "00 MMMM 0000" ).x + 2 * h, 2 * h ) );
     m_button->SetText( DateText( m_date ) );
     TouchButton* after = new TouchButton( this, TouchButton::RIGHT, [this]() { Change( m_date + wxDateSpan::Day() ); } );
 
@@ -142,11 +180,13 @@ void TouchDate::Choose()
 
 // -------------------------------------------------------------------- PortBox
 
+#ifdef OWN_TITLE_ROW
+
 PortBox::PortBox( wxWindow* parent ) : TouchControl( parent, wxID_ANY )
 {
-    const int h = LineHeight();
+    const int h = Line( this );
     m_text = new wxTextCtrl( this, wxID_ANY );
-    m_text->SetMinSize( wxSize( TextSize( "0000000000000000" ).x, 2 * h ) );
+    m_text->SetMinSize( wxSize( Extent( this, "0000000000000000" ).x, 2 * h ) );
     m_button = new TouchButton( this, TouchButton::DOWN, [this]() { Choose(); } );
     m_button->SetUsable( false );
 
@@ -172,7 +212,7 @@ void PortBox::Append( const wxArrayString& names )
 
 void PortBox::Choose()
 {
-    const int h = LineHeight();
+    const int h = Line( this );
     // A copy: SetValue below sends an event, whose handler may change the list
     const wxArrayString names = m_names;
     wxString chosen;
@@ -198,6 +238,8 @@ void PortBox::Choose()
     if ( !chosen.empty() ) SetValue( chosen );
 }
 
+#endif  // OWN_TITLE_ROW
+
 // ------------------------------------------------------------- CalendarDialog
 
 // Six weeks, from Monday to Sunday
@@ -206,8 +248,8 @@ class CalendarDialog::Days : public TouchControl
 public:
     Days( CalendarDialog* dialog, wxWindow* parent ) : TouchControl( parent, wxID_ANY ), m_dialog( dialog ), m_moved( false )
     {
-        const int h = LineHeight();
-        SetMinSize( wxSize( 7 * wxMax( 2 * h, TextSize( "MMM" ).x + h / 2 ), h * 3 / 2 + 6 * ( 2 * h ) ) );
+        const int h = Line( this );
+        SetMinSize( wxSize( 7 * wxMax( 2 * h, Extent( this, "MMM" ).x + h / 2 ), h * 3 / 2 + 6 * ( 2 * h ) ) );
         Bind( wxEVT_PAINT, &Days::OnPaint, this );
         Bind( wxEVT_SIZE, [this]( wxSizeEvent& event ) { event.Skip(); Refresh(); } );
         OnDrag( this,
@@ -225,7 +267,7 @@ public:
     }
 
 private:
-    int Head() const { return LineHeight() * 3 / 2; }
+    int Head() const { return Line( this ) * 3 / 2; }
 
     wxDateTime Day( int index ) const
     {
@@ -236,13 +278,13 @@ private:
     void OnPaint( wxPaintEvent& )
     {
         wxPaintDC dc( this );
-        const Colours c = OpenCPNColours();
+        const Colours c = ColoursOf( this );
         const wxSize size = GetClientSize();
-        const int h = LineHeight(), head = Head();
+        const int h = Line( this ), head = Head();
         dc.SetPen( *wxTRANSPARENT_PEN );
         dc.SetBrush( wxBrush( c.back ) );
         dc.DrawRectangle( wxPoint( 0, 0 ), size );
-        SetDialogFont( dc );
+        SetDialogFont( dc, this );
         dc.SetBackgroundMode( wxTRANSPARENT );
         for ( int i = -7; i < 42; i++ )
         {
@@ -282,9 +324,13 @@ CalendarDialog::CalendarDialog( wxWindow* parent, const wxDateTime& date )
     : wxDialog( parent, wxID_ANY, _("Date") ), m_date( date ),
       m_month( 1, date.GetMonth(), date.GetYear() ), m_chosen( wxInvalidDateTime )
 {
-    const int h = LineHeight();
+    const int h = Line( this );
+#ifdef OWN_TITLE_ROW
     ScrolledPage* scrolled = new ScrolledPage( this );
     wxWindow* page = scrolled->Contents();
+#else
+    wxPanel* page = new wxPanel( this );
+#endif
 
     wxBoxSizer* top = new wxBoxSizer( wxHORIZONTAL );
     m_title = new wxStaticText( page, wxID_ANY, "MMMMMMMMMM 0000", wxDefaultPosition, wxDefaultSize,
@@ -300,15 +346,24 @@ CalendarDialog::CalendarDialog( wxWindow* parent, const wxDateTime& date )
     page->SetSizer( contents );
 
     wxBoxSizer* all = new wxBoxSizer( wxVERTICAL );
+#ifdef OWN_TITLE_ROW
     all->Add( scrolled, 1, wxEXPAND );
+#else
+    all->Add( page, 1, wxEXPAND );
+#endif
     wxStdDialogButtonSizer* buttons = new wxStdDialogButtonSizer();
     buttons->AddButton( new wxButton( this, wxID_CANCEL ) );
     buttons->Realize();
-    all->Add( buttons, 0, wxEXPAND );
+    all->Add( buttons, 0, wxEXPAND | wxBOTTOM, h / 4 );
+#ifdef OWN_TITLE_ROW
     SetSizer( all );
     std::vector<ScrolledPage*> pages;
     pages.push_back( scrolled );
     SetUpDialog( this, pages );
+#else
+    SetSizerAndFit( all );
+    CentreOnParent();
+#endif
     ShowMonth( 0 );
 }
 
@@ -326,5 +381,3 @@ void CalendarDialog::Chosen( const wxDateTime& date )
     m_chosen = date;
     EndModal( wxID_OK );
 }
-
-#endif

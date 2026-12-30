@@ -51,14 +51,15 @@ ATTDialog::ATTDialog( wxWindow* parent, wxWindowID id, const wxString& title, co
 
 void ATTDialog::CreateLayout( )
 {
+    // The page scrolls, the buttons and messages stay below it
+    wxWindow* bottom = this;
 #ifdef OWN_TITLE_ROW
-    // Android: the page scrolls, the buttons and messages stay below it
     m_scrolled = new android_dialog::ScrolledPage( this );
     m_page = m_scrolled->Contents();
-    wxWindow* bottom = this;
 #else
-    m_page = this;
-    wxWindow* bottom = m_page;
+    m_scrolled = new wxScrolledWindow( this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxHSCROLL | wxVSCROLL | wxTAB_TRAVERSAL );
+    m_scrolled->SetScrollRate( m_scrolled->GetCharWidth(), m_scrolled->GetCharHeight() );
+    m_page = m_scrolled;
 #endif
     main_sizer = new wxBoxSizer( wxVERTICAL );
 
@@ -73,11 +74,7 @@ void ATTDialog::CreateLayout( )
         wxALL,        //   and make border all around
         3 );
     
-#ifdef OWN_TITLE_ROW
-    m_Date = new DateControl( m_page );
-#else
-    m_Date = new DateControl( m_page, wxID_ANY );
-#endif
+    m_Date = new TouchDate( m_page );
     sbSizer0->Add(m_Date,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -699,14 +696,7 @@ void ATTDialog::CreateLayout( )
         
      
      
-#ifndef OWN_TITLE_ROW
-    main_sizer->Add(sbButtonSizer);
-#endif
-
     m_Status = new wxStaticText( bottom, wxID_ANY, wxEmptyString );
-#ifndef OWN_TITLE_ROW
-    main_sizer->Add(m_Status, 0, wxEXPAND | wxALL, 5);
-#endif
 
     UpdatePortLists();
     Bind( wxEVT_TEXT, &ATTDialog::OnInputChanged, this );
@@ -715,23 +705,39 @@ void ATTDialog::CreateLayout( )
     
 
     m_page->SetSizer( main_sizer );
+    // As wide as a time difference or a height needs: text fields are twice as
+    // wide without this
 #ifdef OWN_TITLE_ROW
-    // As wide as a time difference or a height needs: Android makes text fields
-    // twice as wide
     const wxSize field( android_dialog::TextSize( "-0000" ).x + android_dialog::LineHeight(), -1 );
+#else
+    const wxSize field( GetTextExtent( "-0000" ).x + GetCharHeight(), -1 );
+#endif
     for ( wxWindow* child : m_page->GetChildren() )
         if ( wxDynamicCast( child, wxTextCtrl ) ) child->SetMinSize( field );
     wxBoxSizer* outer = new wxBoxSizer( wxVERTICAL );
     outer->Add( m_scrolled, 1, wxEXPAND );
     outer->Add( m_Status, 0, wxEXPAND | wxALL, 5 );
     m_Status->Hide();
+#ifdef OWN_TITLE_ROW
     outer->Add( RowWithCorner( this, sbButtonSizer, 0, false ), 0, wxEXPAND );
     SetSizerWithHeader( this, outer, 2 * m_page->GetCharHeight() );
     FitWithHeader( this, m_scrolled );
 #else
-    SetMinClientSize( main_sizer->GetMinSize()); 
-    this->Layout();
-    this->Centre( wxBOTH );
+    outer->Add( sbButtonSizer );
+    SetSizer( outer );
+    // As large as everything needs, with a line for messages, if the screen has the room, and it can be made
+    // much smaller: then the page scrolls
+    const wxSize all = main_sizer->GetMinSize();
+    const wxSize buttons = sbButtonSizer->GetMinSize();
+    wxSize size = ClientToWindowSize( wxSize( wxMax( all.x, buttons.x ), all.y + m_Status->GetBestSize().y + 10 + buttons.y ) );
+    const wxSize screen = wxGetClientDisplayRect().GetSize();
+    if ( size.y > screen.y ) size.x += wxSystemSettings::GetMetric( wxSYS_VSCROLL_X, this );
+    if ( size.x > screen.x ) size.y += wxSystemSettings::GetMetric( wxSYS_HSCROLL_Y, this );
+    size.DecTo( screen );
+    SetMinSize( ClientToWindowSize( wxSize( buttons.x, buttons.y + 6 * GetCharHeight() ) ) );
+    SetSize( size );
+    Layout();
+    Centre( wxBOTH );
 #endif
 }
 
@@ -741,7 +747,11 @@ void ATTDialog::FitContents()
 #ifdef OWN_TITLE_ROW
     m_scrolled->FitContents();
 #else
-    SetMinClientSize( main_sizer->GetMinSize());
+    // Wider for a longer label, if all of the width was shown until now
+    const int more = main_sizer->GetMinSize().x - m_scrolled->GetClientSize().x;
+    if ( more > 0 && !m_scrolled->HasScrollbar( wxHORIZONTAL ) )
+        SetSize( wxMin( GetSize().x + more, wxGetClientDisplayRect().width ), GetSize().y );
+    m_scrolled->FitInside();
 #endif
 }
 
@@ -782,16 +792,12 @@ static wxString HeightText( double height )
 void ATTDialog::ShowStatus( const wxString& text )
 {
     m_Status->SetLabel( text );
-#ifdef OWN_TITLE_ROW
     // Takes room from the page only while there is a message
     if ( !text.empty() ) m_Status->Wrap( GetClientSize().x - 10 );
     if ( text.empty() && !m_Status->IsShown() ) return;
     m_Status->Show( !text.empty() );
     Layout();
     FitContents();
-#else
-    Layout();
-#endif
 }
 
 void ATTDialog::ClearResults()
