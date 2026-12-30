@@ -52,6 +52,7 @@
 #include <wx/textctrl.h>
 #include <wx/xrc/xmlres.h>
 #include <wx/valnum.h>
+#include "android_dialog.h"
 ///////////////////////////////////////////////////////////////////////////
 
 
@@ -76,6 +77,9 @@ protected:
     wxBoxSizer* main_sizer;
     wxWindow* m_page;   // has the controls: the dialog itself, on Android a page that scrolls
     void FitContents();
+#ifdef OWN_TITLE_ROW
+    android_dialog::ScrolledPage* m_scrolled;
+#endif
     ATTTimeValidator * my_validator;
     wxFloatingPointValidator< double > * my_dvalidator;
 
@@ -174,6 +178,9 @@ public:
                long style = wxCAPTION | wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER );
     ~ATTDialog();
     void CreateLayout(  );
+#ifdef OWN_TITLE_ROW
+    bool Show( bool show = true );
+#endif
 };
 
 

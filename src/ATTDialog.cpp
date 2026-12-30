@@ -25,7 +25,7 @@
  */
 
 #include "ATTDialog.h"
-#include "title_row.h"
+#include "window_header.h"
 #include "ATTCalculation.h"
 #include "ATTServices.h"
 #include "ATTTime.h"
@@ -52,9 +52,13 @@ ATTDialog::ATTDialog( wxWindow* parent, wxWindowID id, const wxString& title, co
 void ATTDialog::CreateLayout( )
 {
 #ifdef OWN_TITLE_ROW
-    m_page = NewScrolledPage( this );
+    // Android: the page scrolls, the buttons and messages stay below it
+    m_scrolled = new android_dialog::ScrolledPage( this );
+    m_page = m_scrolled->Contents();
+    wxWindow* bottom = this;
 #else
     m_page = this;
+    wxWindow* bottom = m_page;
 #endif
     main_sizer = new wxBoxSizer( wxVERTICAL );
 
@@ -659,19 +663,19 @@ void ATTDialog::CreateLayout( )
     wxFlexGridSizer* sbButtonSizer = new wxFlexGridSizer(  3 );
     
     
-    m_bSave = new wxButton( m_page, wxID_ANY, _("Save")); 
+    m_bSave = new wxButton( bottom, wxID_ANY, _("Save")); 
      sbButtonSizer->Add(m_bSave,
         0,            // make vertically stretchable
             // make horizontally stretchable
         wxALL,        //   and make border all around
         3);
-    m_bCalculate = new wxButton( m_page, wxID_ANY, _("CALCULATE!")); 
+    m_bCalculate = new wxButton( bottom, wxID_ANY, _("CALCULATE!")); 
      sbButtonSizer->Add(m_bCalculate,
         0,            // make vertically stretchable
             // make horizontally stretchable
         wxALL,        //   and make border all around
         3);
-    m_bClose = new wxButton( m_page, wxID_ANY, _("Close")); 
+    m_bClose = new wxButton( bottom, wxID_ANY, _("Close")); 
      sbButtonSizer->Add(m_bClose,
         0,            // make vertically stretchable
             // make horizontally stretchable
@@ -683,10 +687,14 @@ void ATTDialog::CreateLayout( )
         
      
      
+#ifndef OWN_TITLE_ROW
     main_sizer->Add(sbButtonSizer);
+#endif
 
-    m_Status = new wxStaticText( m_page, wxID_ANY, wxEmptyString );
+    m_Status = new wxStaticText( bottom, wxID_ANY, wxEmptyString );
+#ifndef OWN_TITLE_ROW
     main_sizer->Add(m_Status, 0, wxEXPAND | wxALL, 5);
+#endif
 
     UpdatePortLists();
     Bind( wxEVT_TEXT, &ATTDialog::OnInputChanged, this );
@@ -696,7 +704,13 @@ void ATTDialog::CreateLayout( )
 
     m_page->SetSizer( main_sizer );
 #ifdef OWN_TITLE_ROW
-    AddDialogPage( this, m_page );
+    wxBoxSizer* outer = new wxBoxSizer( wxVERTICAL );
+    outer->Add( m_scrolled, 1, wxEXPAND );
+    outer->Add( m_Status, 0, wxEXPAND | wxALL, 5 );
+    m_Status->Hide();
+    outer->Add( RowWithCorner( this, sbButtonSizer, 0, false ), 0, wxEXPAND );
+    SetSizerWithHeader( this, outer, 2 * m_page->GetCharHeight() );
+    FitWithHeader( this, m_scrolled );
 #else
     SetMinClientSize( main_sizer->GetMinSize()); 
     this->Layout();
@@ -708,14 +722,26 @@ void ATTDialog::CreateLayout( )
 void ATTDialog::FitContents()
 {
 #ifdef OWN_TITLE_ROW
-    m_page->FitInside();
-    m_page->Layout();
+    m_scrolled->FitContents();
 #else
     SetMinClientSize( main_sizer->GetMinSize());
 #endif
 }
 
 
+
+#ifdef OWN_TITLE_ROW
+// The screen can have been turned, or the colours changed, since it was closed
+bool ATTDialog::Show( bool show )
+{
+    if ( show )
+    {
+        UpdateHeader( this );
+        android_dialog::PlaceOnScreen( this, GetRect() );
+    }
+    return wxDialog::Show( show );
+}
+#endif
 
 ATTDialog::~ATTDialog()
 {
@@ -740,6 +766,11 @@ void ATTDialog::ShowStatus( const wxString& text )
 {
     m_Status->SetLabel( text );
 #ifdef OWN_TITLE_ROW
+    // Takes room from the page only while there is a message
+    if ( !text.empty() ) m_Status->Wrap( GetClientSize().x - 10 );
+    if ( text.empty() && !m_Status->IsShown() ) return;
+    m_Status->Show( !text.empty() );
+    Layout();
     FitContents();
 #else
     Layout();
