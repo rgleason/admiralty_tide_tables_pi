@@ -470,7 +470,7 @@ wxSize TouchSize(const wxString& text) {
 
 int ScrollBarWidth() { return LineHeight() * 6 / 5; }
 
-int ScrollBarHeight() { return LineHeight() * 2 / 3; }
+int ScrollBarHeight() { return ScrollBarWidth(); }
 
 void OnTap(wxWindow* window, std::function<void()> tapped) {
   // A touch that ends about where it began: a finger is not as steady as a

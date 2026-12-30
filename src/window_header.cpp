@@ -16,7 +16,7 @@ using namespace android_dialog;
 static wxSize LeastSize(wxTopLevelWindow* window)
 {
     wxSize least = window->GetSizer()->CalcMin();
-    least.y = wxMax(least.y, 6 * LineHeight());
+    least.y = wxMax(least.y, 8 * LineHeight());
     least = window->ClientToWindowSize(least);
     least.DecTo(UsableScreen().GetSize());
     return least;

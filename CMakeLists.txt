@@ -74,7 +74,7 @@ set(LONG_DESCRIPTION "Admiralty tide calculations")
 
 set(VERSION_MAJOR "0")
 set(VERSION_MINOR "2")
-set(VERSION_PATCH "3")
+set(VERSION_PATCH "4")
 set(VERSION_TWEAK "0")
 set(VERSION_DATE  "30/12/2026")#DD/MM/YYYY format
 set(OCPN_MIN_VERSION "ov58")
@@ -196,6 +196,8 @@ SET(SRCS
  		src/android_dialog.cpp
  		src/android_dialog.h
  		src/window_header.cpp
+ 		src/touch_input.cpp
+ 		src/touch_input.h
  		src/window_header.h
         src/att_pi.h
  	)

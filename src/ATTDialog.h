@@ -53,6 +53,7 @@
 #include <wx/xrc/xmlres.h>
 #include <wx/valnum.h>
 #include "android_dialog.h"
+#include "touch_input.h"
 ///////////////////////////////////////////////////////////////////////////
 
 
@@ -83,10 +84,18 @@ protected:
     ATTTimeValidator * my_validator;
     wxFloatingPointValidator< double > * my_dvalidator;
 
+#ifdef OWN_TITLE_ROW
+    typedef TouchDate DateControl;
+    typedef PortBox PortControl;
+#else
+    typedef wxDatePickerCtrl DateControl;
+    typedef wxComboBox PortControl;
+#endif
+
     // all input elements:
-    wxDatePickerCtrl * m_Date;
+    DateControl * m_Date;
     
-    wxComboBox * m_StPName;
+    PortControl * m_StPName;
     wxTextCtrl * m_StPLW1T;
     wxTextCtrl * m_StPLW1H;
     wxTextCtrl * m_StPHW1T;
@@ -96,7 +105,7 @@ protected:
     wxTextCtrl * m_StPHW2T;
     wxTextCtrl * m_StPHW2H;
     
-    wxComboBox * m_ScPName;
+    PortControl * m_ScPName;
     wxTextCtrl * m_ScPLW1T;
     wxTextCtrl * m_ScPLW1H;
     wxTextCtrl * m_ScPHW1T;

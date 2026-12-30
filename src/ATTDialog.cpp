@@ -73,7 +73,11 @@ void ATTDialog::CreateLayout( )
         wxALL,        //   and make border all around
         3 );
     
-    m_Date = new  wxDatePickerCtrl ( m_page, wxID_ANY);
+#ifdef OWN_TITLE_ROW
+    m_Date = new DateControl( m_page );
+#else
+    m_Date = new DateControl( m_page, wxID_ANY );
+#endif
     sbSizer0->Add(m_Date,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -108,7 +112,11 @@ void ATTDialog::CreateLayout( )
         wxALL,        //   and make border all around
         3 );
     
-    m_StPName= new wxComboBox (m_page, wxID_ANY );
+#ifdef OWN_TITLE_ROW
+    m_StPName = new PortControl( m_page );
+#else
+    m_StPName = new PortControl( m_page, wxID_ANY );
+#endif
     _stp_name_sizer->Add(m_StPName,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -233,7 +241,11 @@ void ATTDialog::CreateLayout( )
         wxALL,        //   and make border all around
         3 );
     
-    m_ScPName= new wxComboBox (m_page, wxID_ANY );
+#ifdef OWN_TITLE_ROW
+    m_ScPName = new PortControl( m_page );
+#else
+    m_ScPName = new PortControl( m_page, wxID_ANY );
+#endif
     _scp_name_sizer->Add(m_ScPName,
         1,            // make vertically stretchable
         wxEXPAND |    // make horizontally stretchable
@@ -704,6 +716,11 @@ void ATTDialog::CreateLayout( )
 
     m_page->SetSizer( main_sizer );
 #ifdef OWN_TITLE_ROW
+    // As wide as a time difference or a height needs: Android makes text fields
+    // twice as wide
+    const wxSize field( android_dialog::TextSize( "-0000" ).x + android_dialog::LineHeight(), -1 );
+    for ( wxWindow* child : m_page->GetChildren() )
+        if ( wxDynamicCast( child, wxTextCtrl ) ) child->SetMinSize( field );
     wxBoxSizer* outer = new wxBoxSizer( wxVERTICAL );
     outer->Add( m_scrolled, 1, wxEXPAND );
     outer->Add( m_Status, 0, wxEXPAND | wxALL, 5 );
